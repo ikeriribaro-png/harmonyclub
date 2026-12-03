@@ -289,23 +289,55 @@ const Ranks = (() => {
     return Number.isFinite(estimate) ? { w, reps, e1rm: estimate, t: row._t, info } : null;
   }
 
-  function periodBounds(rows, days) {
-    const last = rows.reduce((latest, r) => Number.isFinite(r._t) && (latest == null || r._t > latest) ? r._t : latest, null);
-    return { last, cutoff: days && last != null ? last - days * 864e5 : null };
+  function localDay(timestamp) {
+    if (!Number.isFinite(timestamp)) return null;
+    const d = new Date(timestamp);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   }
 
-  function exerciseProgress(rows, name, { bodyweight, days = 0, overrides = {} }) {
-    const { cutoff } = periodBounds(rows, days);
+  function parseLocalDate(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+    if (!m) return null;
+    const year = +m[1], month = +m[2] - 1, day = +m[3];
+    const d = new Date(year, month, day);
+    return d.getFullYear() === year && d.getMonth() === month && d.getDate() === day ? d.getTime() : null;
+  }
+
+  function shiftDay(ts, offset) {
+    const d = new Date(ts);
+    d.setDate(d.getDate() + offset);
+    return d.getTime();
+  }
+
+  function periodBounds(rows, { days = 0, from, to } = {}) {
+    let first = null, last = null;
+    for (const { _t } of rows) {
+      if (!Number.isFinite(_t)) continue;
+      if (first == null || _t < first) first = _t;
+      if (last == null || _t > last) last = _t;
+    }
+    const start = parseLocalDate(from), end = parseLocalDate(to);
+    return { first, last,
+      cutoff: start ?? (days && last != null ? shiftDay(localDay(last), 1 - days) : null),
+      upper: end == null ? null : shiftDay(end, 1)
+    };
+  }
+
+  function inPeriod(row, { cutoff, upper }) {
+    if (cutoff == null && upper == null) return true;
+    return Number.isFinite(row._t) && (cutoff == null || row._t >= cutoff) && (upper == null || row._t < upper);
+  }
+
+  function exerciseProgress(rows, name, { bodyweight, overrides = {}, ...period }) {
+    const bounds = periodBounds(rows, period);
     const info = lookup(name, overrides);
-    const points = new Map();
-    const key = exerciseKey(name, overrides);
+    const points = new Map(), key = exerciseKey(name, overrides);
     for (const row of rows) {
-      if (exerciseKey((row.exercise_title || '').trim(), overrides) !== key || !Number.isFinite(row._t) || (cutoff != null && row._t < cutoff)) continue;
+      if (exerciseKey((row.exercise_title || '').trim(), overrides) !== key || !Number.isFinite(row._t) || !inPeriod(row, bounds)) continue;
       const best = ratedSet(row, info, bodyweight);
       if (!best) continue;
-      const date = new Date(row._t);
-      const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-      if (!points.has(day) || best.e1rm > points.get(day).e1rm) points.set(day, { ...best, date: day });
+      const date = localDay(row._t);
+      if (!points.has(date) || best.e1rm > points.get(date).e1rm) points.set(date, { ...best, date });
     }
     return [...points.values()].sort((a, b) => a.date - b.date);
   }
@@ -359,8 +391,14 @@ const Ranks = (() => {
   const MONTHS = { ene: 0, jan: 0, feb: 1, mar: 2, abr: 3, apr: 3, may: 4, jun: 5, jul: 6, ago: 7, aug: 7, sep: 8, set: 8, oct: 9, nov: 10, dic: 11, dec: 11 };
   function parseDate(s) {
     if (!s) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return parseLocalDate(s);
     const m = /(\d{1,2})\s+([a-zñ]{3})[a-z]*\.?,?\s+(\d{4})/i.exec(s);
-    if (m && MONTHS[m[2].toLowerCase()] !== undefined) return new Date(+m[3], MONTHS[m[2].toLowerCase()], +m[1]).getTime();
+    if (m && MONTHS[m[2].toLowerCase()] !== undefined) {
+      const time = /^(?:,|\s)\s*(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(am|pm))?/i.exec(s.slice(m.index + m[0].length));
+      const clock = time ? +time[1] : 0;
+      const hour = time?.[4] ? clock % 12 + (time[4].toLowerCase() === 'pm' ? 12 : 0) : clock;
+      return new Date(+m[3], MONTHS[m[2].toLowerCase()], +m[1], hour, +(time?.[2] || 0), +(time?.[3] || 0)).getTime();
+    }
     const d = Date.parse(s);
     return isNaN(d) ? null : d;
   }
@@ -388,53 +426,70 @@ const Ranks = (() => {
     };
   }
 
-  function analyse(rows, { bodyweight, sex = 'm', days = 0, overrides = {} }) {
-    const { last, cutoff } = periodBounds(rows, days);
-    const best = new Map(), counts = new Map(), unknown = new Map(), unrated = new Map();
+  function analyse(rows, { bodyweight, sex = 'm', overrides = {}, ...period }) {
+    const bounds = periodBounds(rows, period);
+    const record = new Map(), unknown = new Map(), unrated = new Map();
     let sets = 0;
     for (const r of rows) {
-      if (cutoff != null && (!Number.isFinite(r._t) || r._t < cutoff)) continue;
-      if ((r.set_type || '').trim().toLowerCase() === 'warmup') continue;
+      if (!inPeriod(r, bounds) || (r.set_type || '').trim().toLowerCase() === 'warmup') continue;
       const name = (r.exercise_title || '').trim();
       const info = lookup(name, overrides);
       if (!info) { if (name) unknown.set(name, (unknown.get(name) || 0) + 1); continue; }
       if (info.kind === 'unrated') { unrated.set(name, info.muscle); continue; }
-      const candidate = ratedSet(r, info, bodyweight);
-      if (!candidate) continue;
-      const key = exerciseKey(name, overrides);
-      sets++; counts.set(key, (counts.get(key) || 0) + 1);
-      const b = best.get(key);
-      if (!b || candidate.e1rm > b.series.e1rm) best.set(key, { name, series: candidate });
+      const series = ratedSet(r, info, bodyweight);
+      if (!series) continue;
+      const key = exerciseKey(name, overrides), session = Number.isFinite(r._t) ? r._t : null;
+      if (!record.has(key)) record.set(key, { name, best: series, bestDated: null, datedName: null, sessions: new Set(), sets: 0 });
+      const e = record.get(key);
+      if (series.e1rm > e.best.e1rm) { e.best = series; e.name = name; }
+      if (session !== null) {
+        e.sessions.add(session);
+        if (!e.bestDated || series.e1rm > e.bestDated.e1rm) {
+          e.bestDated = series;
+          e.datedName = name;
+        }
+      }
+      sets++; e.sets++;
     }
 
     const exercises = [];
-    for (const [key, { name, series: b }] of best) {
-      const { muscle, k, bw, kind, reference } = b.info;
+    for (const e of record.values()) {
+      // Undated marks are a fallback for exercises with no dated work.
+      const best = e.bestDated || e.best;
+      const name = e.datedName || e.name;
+      const { muscle, k, bw, kind, reference } = best.info;
       const f = sex === 'f' ? (LOWER.has(muscle) ? FEMALE_FACTOR.lower : FEMALE_FACTOR.upper) : 1;
       const scale = k * f * bodyweight;
-      const score = scoreFromRatio(b.e1rm / scale);
-      exercises.push({ name, muscle, kind, reference, bw, scale, sets: counts.get(key), best: b, score, tier: tierIndex(score) });
+      const score = scoreFromRatio(best.e1rm / scale);
+      exercises.push({ name, muscle, kind, reference, bw, scale, sets: e.sets, best,
+        sessions: e.sessions.size, score, tier: tierIndex(score) });
     }
     exercises.sort((a, c) => c.score - a.score);
 
-    // Prioriza referencias estables, después equipos conocidos y por último aproximaciones.
+    // Prioriza sesiones distintas. La calidad y el catálogo solo desempatan.
     const priority = { standard: 0, equipment: 1, manual: 2, guessed: 3 };
-    const compareGuide = (a, b) => priority[a.kind] - priority[b.kind] ||
-      Number(b.sets >= 3) - Number(a.sets >= 3) ||
+    const byFrequency = (a, b) => b.sessions - a.sessions || priority[a.kind] - priority[b.kind] ||
       (catalogOrder.get(canonicalExercise(a.name)) ?? Infinity) - (catalogOrder.get(canonicalExercise(b.name)) ?? Infinity) ||
-      b.sets - a.sets || a.name.localeCompare(b.name);
+      canonicalExercise(a.name).localeCompare(canonicalExercise(b.name)) || a.name.localeCompare(b.name);
     const muscles = {};
     for (const id of Object.keys(MUSCLES)) {
-      const list = exercises.filter(e => e.muscle === id).sort(compareGuide);
+      const list = exercises.filter(e => e.muscle === id).sort(byFrequency);
       if (!list.length) { muscles[id] = null; continue; }
-      const guide = list[0];
-      muscles[id] = { id, score: guide.score, tier: guide.tier, top: guide, list };
+      const topExercises = list.slice(0, 3);
+      const score = topExercises.reduce((sum, e) => sum + e.score, 0) / topExercises.length;
+      muscles[id] = { id, score, tier: tierIndex(score), top: topExercises[0], topExercises, list };
     }
     const scored = Object.values(muscles).filter(Boolean).map(m => ({ id: m.id, score: m.score }));
     return {
       exercises, muscles, sets, unknown: [...unknown.entries()].sort((a, c) => c[1] - a[1]), unrated: [...unrated],
-      ...summary(scored), lastDate: last,
+      ...summary(scored), lastDate: bounds.last,
     };
+  }
+
+  function simulateMuscle(muscle, exercise, newEstimate) {
+    if (!Number.isFinite(newEstimate) || !muscle.topExercises.includes(exercise)) return muscle.score;
+    const change = Math.max(0, scoreFromRatio(newEstimate / exercise.scale) - exercise.score);
+    return Math.min(100, muscle.score + change / muscle.topExercises.length);
   }
 
   function formatDate(ts) {
@@ -451,6 +506,6 @@ const Ranks = (() => {
     return { date: Date.now(), bodyweight, global: Math.round(result.overall.score * 10) / 10, globalTier: TIERS[result.overall.tier].name, symmetry: result.symmetry, muscles: ms, sets: result.sets, exercises: result.exercises.length };
   }
 
-  return { TIERS, MUSCLES, LOWER, EX, ANCHORS, MAX_REPS, lookup, exerciseProgress, parseCSV, loadHevy, analyse, summary, e1rm, scoreFromRatio, ratioFromScore, tierIndex, formatDate, exportSummary };
+  return { TIERS, MUSCLES, LOWER, EX, ANCHORS, MAX_REPS, lookup, periodBounds, exerciseProgress, simulateMuscle, parseCSV, loadHevy, analyse, summary, e1rm, scoreFromRatio, ratioFromScore, tierIndex, formatDate, exportSummary };
 })();
 if (typeof module !== 'undefined') module.exports = Ranks;

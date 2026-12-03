@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { analyse, loadHevy, lookup, exerciseProgress } = require('../ranks');
+const { analyse, loadHevy, lookup, exerciseProgress, scoreFromRatio, simulateMuscle } = require('../ranks');
 const data = (body) => loadHevy('exercise_title,weight_kg,reps,start_time,set_type\n' + body);
 const bench = 'Bench Press (Barbell)', pec = 'Butterfly (Pec Deck)';
 const settings = { bodyweight: 78 };
@@ -70,4 +70,54 @@ test('las traducciones no cambian el ejercicio guía ni el resultado según el i
     assert.deepEqual(a.overall,b.overall);
     assert.equal(b.muscles.pecho.top.name, 'Press de Banca (Barra)');
   }
+});
+
+test('usa la media simple del top 3 por sesiones, no por series ni por récord', () => {
+  const incline = 'Incline Bench Press (Barbell)', cable = 'Cable Fly Crossovers';
+  const lines = [
+    `${bench},60,1,2026-03-01,normal`, `${bench},66,1,2026-03-03,normal`, `${bench},72,1,2026-03-05,normal`,
+    `${pec},64,1,2026-03-02,normal`, `${pec},66,1,2026-03-06,normal`,
+    `${incline},77,1,2026-03-04,normal`, `${incline},81,1,2026-03-05,normal`,
+    ...Array(8).fill(`${cable},100,1,2026-03-06,normal`),
+  ];
+  const result = analyse(data(lines.join('\n')), settings);
+  const m = result.muscles.pecho;
+  assert.deepEqual(m.topExercises.map(e => e.sessions), [3,2,2]);
+  assert.ok(!m.topExercises.some(e => e.name === cable));
+  assert.equal(m.score, m.topExercises.reduce((s,e) => s+e.score,0)/3);
+  const b = m.topExercises[0];
+  assert.equal(b.score, scoreFromRatio(72/b.scale));
+  assert.equal(simulateMuscle(m,b,b.best.e1rm),m.score);
+  assert.equal(simulateMuscle(m,b,60),m.score);
+  const projected = m.score + (scoreFromRatio(90/b.scale)-b.score)/3;
+  assert.ok(Math.abs(simulateMuscle(m,b,90)-projected)<1e-9);
+});
+
+test('fechas inclusivas y dos sesiones el mismo día, pero una marca en la gráfica diaria', () => {
+  const rows = data(`${bench},50,1,2026-03-01T22:00:00,normal\n${bench},60,1,"2 mar 2026, 8:00",normal\n${bench},75,1,"2 Mar 2026, 6:00 PM",normal\n${bench},74,1,"2 Mar 2026, 6:00 PM",normal\n${pec},60,1,2026-03-02,normal\n${bench},85,1,2026-03-03T00:00:00,normal\n${bench},500,1,,normal`);
+  const filter = { ...settings, from:'2026-03-02', to:'2026-03-02' };
+  const m = analyse(rows, filter).muscles.pecho;
+  assert.equal(m.topExercises.length,2);
+  assert.equal(m.top.sessions,2);
+  assert.equal(m.top.sets,3);
+  assert.equal(m.top.best.w,75);
+  assert.deepEqual(exerciseProgress(rows,bench,filter).map(p=>p.w),[75]);
+  assert.equal(analyse(rows,{...settings,from:'2026-03-10',to:'2026-03-12'}).exercises.length,0);
+});
+
+test('todo el historial no diluye las mejores marcas con sesiones antiguas más flojas', () => {
+  const rows = data(`${bench},90,1,2026-03-05,normal
+${pec},80,1,2026-03-05,normal
+${bench},35,1,2025-01-01,normal
+${pec},28,1,2025-01-01,normal
+${bench},95,1,2025-02-01,normal
+${pec},500,1,,normal`);
+  const recent = analyse(rows,{...settings,from:'2026-03-01',to:'2026-03-05'}).muscles.pecho;
+  const history = analyse(rows,settings).muscles.pecho;
+  assert.deepEqual(history.topExercises.map(e=>e.name),recent.topExercises.map(e=>e.name));
+  assert.deepEqual(history.topExercises.map(e=>e.best.w),[95,80]);
+  assert.deepEqual(history.topExercises.map(e=>e.sessions),[3,2]);
+  assert.ok(history.score > recent.score);
+  const noRecords = analyse(rows.filter(r=>r.weight_kg !== '95'),settings).muscles.pecho;
+  assert.equal(noRecords.score,recent.score);
 });

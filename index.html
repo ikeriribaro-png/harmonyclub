@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=ore-light-2">
+  <link rel="stylesheet" href="style.css?v=top3-fechas-1">
 </head>
 <body>
   <header class="bar">
@@ -75,6 +75,31 @@
       </details>
     </section>
 
+    <section class="card range-card" id="rangePanel" aria-labelledby="rangeTitle" hidden>
+      <div class="range-head">
+        <div>
+          <h2 id="rangeTitle">Periodo de tus rangos</h2>
+          <p>Media de las mejores marcas de hasta 3 ejercicios por músculo. El periodo decide qué ejercicios tienen más sesiones.</p>
+        </div>
+        <label class="sr" for="period">Periodo evaluado</label>
+        <select id="period">
+          <option value="0">Todo el historial</option>
+          <option value="365">Últimos 12 meses</option>
+          <option value="180">Últimos 6 meses</option>
+          <option value="90">Últimos 3 meses</option>
+          <option value="custom">Entre dos fechas</option>
+        </select>
+      </div>
+      <form class="range-fields" id="rangeFields" hidden>
+        <label>Desde <input id="rangeFrom" type="date" required></label>
+        <label>Hasta <input id="rangeTo" type="date" required></label>
+        <button type="submit" class="btn-primary">Aplicar fechas</button>
+      </form>
+      <p class="range-status" id="rangeStatus" role="status" hidden></p>
+      <p class="error" id="rangeError" role="alert" hidden></p>
+      <div id="rangeErrorSlot"></div>
+    </section>
+
     <!-- ===== Tarjeta tipo móvil ===== -->
     <section class="phone" id="phone" aria-label="Mapa muscular" hidden>
       <div class="phone-top">
@@ -119,13 +144,6 @@
           <div class="badges" id="badges"></div>
         </div>
         <div id="profileFields"></div>
-        <label class="inp wide"><span>Periodo evaluado</span>
-          <select id="period">
-            <option value="0">Todo el historial</option>
-            <option value="365">Últimos 12 meses</option>
-            <option value="180">Últimos 6 meses</option>
-            <option value="90">Últimos 3 meses</option>
-          </select></label>
         <p id="error" class="error" role="alert" hidden></p>
       </section>
 
@@ -137,10 +155,10 @@
             <div class="d-main">
               <span class="tier-pill" id="dPill"></span>
               <h3 id="dName"></h3>
-              <div class="d-guide">Ejercicio guía: <select id="dGuide" aria-label="Ejercicio guía"></select></div>
+              <div class="d-guide">Ejercicio para simular: <select id="dGuide" aria-label="Ejercicio para simular"></select></div>
             </div>
             <div class="d-e1">
-              <span class="lbl">e1RM Estimado</span>
+              <span class="lbl">e1RM del ejercicio</span>
               <b id="dE1"></b>
               <span class="ratio" id="dRatio"></span>
             </div>
@@ -148,6 +166,10 @@
           <div class="d-progress">
             <div class="row"><span id="dTier"></span><span class="next" id="dNext"></span></div>
             <div class="track"><i id="dBar"></i></div>
+          </div>
+          <div class="rank-factors">
+            <h4>Ejercicios que cuentan</h4>
+            <ol id="dRankExercises"></ol>
           </div>
           <div class="two">
             <label class="inp"><span id="lblW">Carga levantada (kg)</span>
@@ -227,7 +249,7 @@
   </footer>
 
   <div class="dropveil" id="veil">Suelta tu CSV de Hevy</div>
-  <script src="ranks.js?v=es-aliases-1"></script>
-  <script src="app.js?v=natural-minerals-1"></script>
+  <script src="ranks.js?v=mejores-marcas-1"></script>
+  <script src="app.js?v=mejores-marcas-1"></script>
 </body>
 </html>

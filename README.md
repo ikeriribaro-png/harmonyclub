@@ -24,9 +24,9 @@ Se reconocen los nombres en español e inglés de los ejercicios compatibles. La
 ## Cómo se calcula
 
 1. Se descartan las series de calentamiento y las que no tienen de 1 a 12 repeticiones.
-2. Para cada ejercicio se toma el mejor 1RM estimado con la fórmula de Epley; una repetición equivale a la carga levantada.
+2. En cada sesión se toma el mejor 1RM estimado de cada ejercicio con la fórmula de Epley. Una repetición equivale a la carga levantada.
 3. Se divide entre tu peso corporal y entre el coeficiente `k` del ejercicio, que indica lo difícil que es respecto al press banca con barra (`k = 1`). El resultado se compara con una escala orientativa de fuerza relativa (`ANCHORS` en `ranks.js`) que va de 0 a 100.
-4. Cada músculo se puntúa con su **ejercicio guía**: se priorizan pesos libres y ejercicios de peso corporal catalogados, después equipos conocidos y por último las aproximaciones. En la misma categoría se favorecen los ejercicios con al menos tres series. Puedes cambiarlo en la ficha.
+4. Cada ejercicio aporta su mejor marca en el intervalo elegido. Para el músculo se toma la media simple de las puntuaciones de hasta **tres ejercicios**, elegidos por número de sesiones válidas. Las marcas más bajas no reducen la puntuación de un ejercicio. El rango del músculo puede cambiar si el intervalo cambia qué ejercicios entran en su top tres. A igual frecuencia, las referencias fiables tienen prioridad. El selector superior filtra fechas de forma inclusiva y cada ficha muestra qué ejercicios cuentan y en cuántas sesiones aparecieron.
 5. El rango se asigna por puntuación orientativa:
 
 | Rango | Puntuación mínima |
@@ -41,7 +41,7 @@ Se reconocen los nombres en español e inglés de los ejercicios compatibles. La
 | Élite | 99 |
 
 6. El **rango global** es la media de los grupos musculares con datos. Se muestra la cobertura y se avisa si hay menos de 6 de 12 grupos evaluados. El **índice de simetría** baja cuanto más se separan unos músculos de otros (100 menos 1,5 veces la desviación típica de las puntuaciones). Con un índice de 85 o más y al menos seis grupos evaluados aparece la insignia «Simétrico».
-7. La tarjeta de detalle incluye un **simulador**: cambia la carga y las repeticiones y verás al momento cómo cambian el e1RM, el rango del músculo, el global y la simetría. El botón "Restablecer" vuelve a tu mejor serie real.
+7. La tarjeta de detalle incluye un **simulador**: prueba una marca nueva en uno de los ejercicios que cuentan. Si supera la mejor marca del periodo, verás el efecto en el promedio, el rango global y la simetría. El botón «Restablecer» vuelve a la marca original.
 
 Para mujeres, los umbrales se multiplican por 0,62 (tren superior) y 0,8 (tren inferior). Los ejercicios con peso corporal (dominadas) suman tu peso al lastre.
 
