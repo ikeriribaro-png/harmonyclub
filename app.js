@@ -483,9 +483,12 @@
     $('#phone').hidden = !has;
     // Leave the profile and filters available if a parsed CSV needs corrections.
     $('#results').hidden = !state.rows;
+    // Move the existing fields instead of copying their values or listeners.
+    const fields = $('#bodyFields');
+    const fieldsSlot = state.rows ? $('#profileFields') : $('#welcomeFields');
+    if (fields.parentElement !== fieldsSlot) fieldsSlot.append(fields);
     $('#welcome').hidden = has; $('#detail').hidden = !has; $('#breakdown').hidden = !has;
-    // Show an unreadable CSV next to the import button; keep filter and weight
-    // errors next to the profile fields.
+    // Show an unreadable CSV next to the import button, and filter errors by the profile.
     const error = $('#error');
     const errorSlot = has || state.rows ? $('#profile') : $('#welcomeErrorSlot');
     if (error.parentElement !== errorSlot) errorSlot.append(error);
@@ -522,12 +525,31 @@
   /* ---------- Cálculo ---------- */
   function showError(msg) { const el = $('#error'); el.hidden = !msg; el.textContent = msg || ''; }
 
+  function validateWeight(show = false) {
+    const field = $('#bw');
+    const alert = $('#weightError');
+    const bw = bodyweight();
+    const valid = bw >= 30 && bw <= 250;
+    if (valid || show) {
+      if (valid) field.removeAttribute('aria-invalid');
+      else field.setAttribute('aria-invalid', 'true');
+      alert.hidden = valid;
+    }
+    return valid;
+  }
+
+  function canStart() {
+    if (validateWeight(true)) return true;
+    $('#bw').focus();
+    return false;
+  }
+
   function recompute() {
     if (!state.rows) return;
     const bw = bodyweight();
-    if (!(bw >= 30 && bw <= 250)) {
+    if (!validateWeight(true)) {
       state.result = null;
-      showError('Indica un peso corporal entre 30 y 250 kg.');
+      showError('');
       renderAll();
       return;
     }
@@ -596,8 +618,9 @@
   /* ---------- Eventos ---------- */
   async function readFile(f) { if (f) useCSV(await f.text()); }
   $('#file').addEventListener('change', async e => { await readFile(e.target.files[0]); e.target.value = ''; });
-  document.querySelectorAll('[data-import]').forEach(button => button.addEventListener('click', () => $('#file').click()));
+  document.querySelectorAll('[data-import]').forEach(button => button.addEventListener('click', () => { if (canStart()) $('#file').click(); }));
   $('#demo').addEventListener('click', () => {
+    if (!canStart()) return;
     useCSV(demoCSV(), { demo: true });
     if (state.result) $('#globalPill').focus({ preventScroll: true });
   });
@@ -608,7 +631,8 @@
   addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; veil.classList.remove('on'); } });
   addEventListener('drop', e => { e.preventDefault(); depth = 0; veil.classList.remove('on'); readFile(e.dataTransfer.files[0]); });
 
-  ['#bw', '#period', '#sex'].forEach(s => $(s).addEventListener('input', () => { state.rows ? recompute() : renderAll(); }));
+  $('#bw').addEventListener('input', () => { state.rows ? recompute() : validateWeight(); });
+  ['#period', '#sex'].forEach(s => $(s).addEventListener('input', () => { if (state.rows) recompute(); }));
 
   document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
     state.view = b.dataset.view;

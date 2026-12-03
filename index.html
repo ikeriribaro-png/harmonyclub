@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=welcome-only-1">
+  <link rel="stylesheet" href="style.css?v=welcome-profile-1">
 </head>
 <body>
   <header class="bar">
@@ -36,6 +36,22 @@
     <section class="card welcome" id="welcome" aria-labelledby="welcomeTitle">
       <h1 id="welcomeTitle">Tus rangos</h1>
       <p class="welcome-intro">Mira tu fuerza por músculo con tu CSV de Hevy.</p>
+      <div id="welcomeFields">
+        <div class="body-fields" id="bodyFields">
+          <div class="body-field">
+            <label for="sex">Género</label>
+            <select id="sex"><option value="m">Masculino</option><option value="f">Femenino</option></select>
+          </div>
+          <div class="body-field">
+            <label for="bw">Peso corporal</label>
+            <div class="body-value">
+              <input id="bw" type="number" inputmode="decimal" min="30" max="250" step="any" value="78" aria-describedby="bwUnit weightError">
+              <span id="bwUnit">kg</span>
+            </div>
+          </div>
+          <p id="weightError" class="error body-fields-error" role="alert" hidden>Indica un peso corporal entre 30 y 250 kg.</p>
+        </div>
+      </div>
       <div class="actions">
         <button type="button" class="btn-primary" data-import>Importar CSV</button>
         <button type="button" class="btn-ghost" id="demo">Probar demo</button>
@@ -93,12 +109,7 @@
           <h2>PERFIL &amp;<br>SIMULACIÓN</h2>
           <div class="badges" id="badges"></div>
         </div>
-        <div class="two">
-          <label class="inp"><span>Peso Corporal (kg)</span>
-            <input id="bw" type="number" inputmode="decimal" min="30" max="250" step="0.5" value="78"></label>
-          <label class="inp"><span>Estándar</span>
-            <select id="sex"><option value="m">Masculino</option><option value="f">Femenino</option></select></label>
-        </div>
+        <div id="profileFields"></div>
         <label class="inp wide"><span>Periodo evaluado</span>
           <select id="period">
             <option value="0">Todo el historial</option>
@@ -208,6 +219,6 @@
 
   <div class="dropveil" id="veil">Suelta tu CSV de Hevy</div>
   <script src="ranks.js?v=2"></script>
-  <script src="app.js?v=welcome-only-1"></script>
+  <script src="app.js?v=welcome-profile-1"></script>
 </body>
 </html>

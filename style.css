@@ -263,6 +263,30 @@ body:has(.layout.empty) .bar-in { min-height: 54px; }
 .welcome { padding: clamp(16px, 4vw, 24px); }
 .welcome h1 { margin: 0; font-size: clamp(1.65rem, 5.3vw, 2.15rem); font-weight: 800; line-height: 1.12; letter-spacing: -.035em; }
 .welcome p.welcome-intro { margin: 8px 0 14px; max-width: 44ch; font-size: 1rem; line-height: 1.4; }
+.body-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#welcomeFields:not(:empty) { margin-bottom: 12px; }
+.body-field { position: relative; min-width: 0; background: #10192d; border: 1px solid #354970; border-radius: 12px; }
+.body-field label { display: block; position: absolute; top: 7px; left: 10px; font-size: .875rem; line-height: 1.15; color: #b7c4e0; pointer-events: none; }
+.body-field:focus-within { border-color: #86b5ff; box-shadow: 0 0 0 2px #86b5ff33; }
+.body-field:has([aria-invalid="true"]) { border-color: #ef858e; }
+.body-field input, .body-field select {
+  display: block; width: 100%; min-width: 0; min-height: 57px; padding: 23px 10px 7px;
+  appearance: none; border: 0; outline: 0; border-radius: inherit; background: transparent;
+  color: var(--text); font-size: 1rem; line-height: 1.25; font-weight: 650;
+}
+.body-field select {
+  padding-right: 28px; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a4beed' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px bottom 13px;
+}
+.body-field select option { background: #111728; color: var(--text); }
+.body-value input { appearance: textfield; padding-right: 36px; border-radius: 12px; }
+.body-value input::-webkit-inner-spin-button { appearance: none; }
+.body-value span { position: absolute; right: 10px; bottom: 8px; color: #b7c4e0; font-size: .875rem; pointer-events: none; }
+.body-fields .body-fields-error { grid-column: 1 / -1; margin: 0; color: #ffa3a3; }
+@media (forced-colors: active) {
+  .body-field:focus-within { outline: 2px solid Highlight; }
+  .body-field select { appearance: auto; }
+}
 .welcome .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .welcome .actions button { min-height: 44px; padding: 8px 16px; line-height: 1.25; }
 .export-help, .welcome-history { margin-top: 6px; color: #b7c4e0; font-size: .875rem; }
