@@ -249,7 +249,7 @@ footer p { margin: 0; max-width: 72ch; }
 .coverage.low { color: #ffd289; }
 .demo-tag { color: #9ac0ff; font-weight: 700; }
 .gems { overflow-x: auto; }
-.gems li { flex: 1 0 44px; }
+.gems li { flex: 1 0 60px; font-size: 10px; white-space: nowrap; }
 .machine-note { margin: 10px 0 0; color: #c6cfe2; font-size: .8rem; }
 .detail-sheet { width: min(100%, 560px); max-width: 100%; max-height: 85dvh; margin: auto auto 0; padding: 0; border: 1px solid #293655; border-radius: 22px 22px 0 0; background: #141a2c; color: var(--text); overscroll-behavior: contain; }
 .detail-sheet[open] { animation: harmony-sheet-in .22s ease-out; }
@@ -270,3 +270,7 @@ body:has(.detail-sheet[open]) { overflow: hidden; }
   *, *::before, *::after { animation: none !important; }
 }
 #body .m:focus-visible { outline: none; stroke: #eef4ff; stroke-width: 2; }
+body { background: radial-gradient(ellipse at 42% 0%, #172643 0%, #0a0c12 62%); }
+.welcome { background: linear-gradient(160deg, #1d2b4d 0%, #131c32 70%); }
+body:has(.layout.empty) .bar-right { display: none; }
+@media (hover: none) { .svg-tooltip { display: none !important; } }

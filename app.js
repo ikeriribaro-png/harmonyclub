@@ -238,7 +238,8 @@
     const s = state.sum;
     if (items.length < 2) { ['TL', 'TR', 'BL', 'BR'].forEach(k => { $('#co' + k).innerHTML = ''; }); return; }
     const sym = s.symmetry;
-    if (sym >= 85) callout($('#coTL'), 'SIMÉTRICO', 7, `Simetría ${sym}/100`, 'Físico equilibrado');
+    if (items.length < 6) $('#coTL').innerHTML = '';
+    else if (sym >= 85) callout($('#coTL'), 'SIMÉTRICO', 7, `Simetría ${sym}/100`, 'Físico equilibrado');
     else if (sym >= 70) callout($('#coTL'), 'EQUILIBRADO', 4, `Simetría ${sym}/100`, 'Algún músculo rezagado');
     else callout($('#coTL'), 'ASIMÉTRICO', 2, `Simetría ${sym}/100`, 'Grandes diferencias');
     const strong = state.v[s.strongest.id], weak = state.v[s.weakest.id];
@@ -516,7 +517,7 @@
   document.body.appendChild(tooltip);
   document.querySelector('#body').addEventListener('mousemove', e => {
     const m = e.target.closest('.m');
-    if (!m || !state.result) { tooltip.style.display = 'none'; return; }
+    if (!m || !state.result || sheet.open) { tooltip.style.display = 'none'; return; }
     const id = m.dataset.m, v = state.v[id];
     tooltip.style.display = 'block';
     tooltip.style.left = (e.clientX + 12) + 'px';
