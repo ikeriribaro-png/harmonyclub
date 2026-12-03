@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header class="bar">
@@ -23,10 +23,6 @@
         <span class="pill-eng">MAPA DE FUERZA</span>
       </div>
       <div class="bar-right">
-        <div class="toggle" role="group" aria-label="Vista del cuerpo">
-          <button type="button" data-view="front" aria-pressed="true">Frontal</button>
-          <button type="button" data-view="back" aria-pressed="false">Posterior</button>
-        </div>
         <button class="btn-import" type="button" aria-label="Importar CSV de Hevy" data-import>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
           <span>Importar CSV Hevy</span>
@@ -50,8 +46,17 @@
       <p class="demo-tag" id="simulationTag" hidden>Mostrando simulación</p>
       <ol class="gems" id="gems" aria-label="Rangos"></ol>
 
+      <div class="map-toolbar">
+        <span class="map-label">VISTA ANATÓMICA</span>
+        <div class="toggle" role="group" aria-label="Vista del cuerpo">
+          <button type="button" data-view="front" aria-pressed="true">Frontal</button>
+          <button type="button" data-view="back" aria-pressed="false">Posterior</button>
+        </div>
+      </div>
       <div class="figure">
         <svg id="body" viewBox="0 0 240 480" role="group" aria-label="Figura humana con cada músculo coloreado según su rango"></svg>
+      </div>
+      <div class="map-insights" aria-label="Resumen muscular">
         <div class="co tl" id="coTL"></div>
         <div class="co tr" id="coTR"></div>
         <div class="co bl" id="coBL"></div>
@@ -60,7 +65,7 @@
 
       <div class="phone-foot">
         <span>Índice de Simetría Muscular: <b id="symVal">–</b></span>
-        <span class="hint">Toca cualquier músculo</span>
+        <span class="hint">Toca un músculo · gris = sin datos</span>
       </div>
     </section>
 
@@ -200,6 +205,6 @@
 
   <div class="dropveil" id="veil">Suelta tu CSV de Hevy</div>
   <script src="ranks.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

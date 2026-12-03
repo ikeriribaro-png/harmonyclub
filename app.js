@@ -164,69 +164,84 @@
   };
   const tierLabel = i => TIERS[i].name.toUpperCase();
 
-  /* ---------- Figura Anatómica Esculpida (mitad derecha; la izquierda se espeja) ---------- */
-  const SHOULDER_FRONT = 'M 154 74 C 168 73 186 84 188 98 C 189 108 183 118 174 122 C 167 114 162 102 157 88 Z';
-  const SHOULDER_BACK  = 'M 154 72 C 170 73 188 84 188 100 C 188 112 181 120 173 122 C 166 112 161 98 156 84 Z';
-
-  const BICEPS = 'M 170 120 C 173 133 175 146 177 158 C 182 161 187 159 189 155 C 196 142 196 128 188 118 C 182 117 175 118 170 120 Z';
-  const TRICEPS = 'M 170 119 C 173 132 175 148 178 160 C 184 163 189 160 190 156 C 198 140 197 125 188 116 C 181 116 175 117 170 119 Z';
-
-  const FOREARM = 'M 180 162 C 193 166 206 182 208 202 C 209 216 206 226 202 230 L 194 227 C 189 216 182 188 179 162 Z';
-
-  const BASE = [
-    // Torso interior / caja torácica
-    'M 121 64 C 136 65 154 75 160 88 C 166 102 165 120 162 144 C 158 172 154 200 152 224 L 121 224 Z',
-    // Cuello
-    'M 121 46 C 127 47 132 50 134 65 L 121 66 Z',
-    // Mano
-    'M 201 232 C 206 234 212 238 214 246 C 215 252 210 256 205 256 C 200 254 196 248 193 238 C 196 234 199 232 201 232 Z',
-    // Rótula / articulación rodilla
-    'M 132 331 C 144 331 155 331 156 348 C 156 352 132 352 132 348 Z',
-    // Tibia
-    'M 131 353 L 138 353 C 139 390 139 428 135 454 L 129 454 Z',
-    // Pie
-    'M 133 456 C 144 456 154 456 157 463 C 159 470 156 476 146 478 L 128 478 C 126 474 128 464 133 456 Z',
+  /* ---------- Mapa anatómico vectorial ---------- */
+  // Silueta continua y placas anatómicas independientes; las placas siguen siendo los objetivos táctiles.
+  const SILHOUETTE = 'M120 45 C126 44 131 44 132 48 L134 60 C139 65 150 66 161 71 C174 74 185 85 187 101 C188 114 185 122 190 135 C194 147 191 157 194 166 C200 177 202 192 203 206 L204 217 C209 221 213 226 212 235 C211 242 207 245 202 243 L194 240 C190 237 188 230 189 225 C185 219 184 207 181 195 C179 183 175 175 174 163 C171 154 168 144 168 133 L163 118 C160 132 155 150 154 163 C153 177 156 185 159 197 C163 210 169 228 170 245 C172 265 165 287 161 302 C158 315 156 324 158 333 C164 347 168 361 166 375 C164 393 155 411 152 429 L152 445 C156 449 167 454 167 461 C165 469 150 470 134 468 C131 467 131 464 132 457 C133 446 133 438 131 428 C129 415 131 402 131 389 C130 372 128 360 132 344 C134 334 132 322 130 310 C127 293 124 279 123 263 C122 246 123 229 120 217 Z';
+  const HEAD = 'M120 8 C131 8 139 16 139 27 L138 37 C136 47 128 54 120 54 C112 54 104 47 102 37 L101 27 C101 16 109 8 120 8 Z';
+  const ARM = {
+    h: 'M157 72 C170 72 182 83 185 96 C187 108 182 118 174 124 C167 120 166 111 164 102 C161 92 157 83 153 79 Z',
+    f: 'M178 165 C182 168 188 167 191 166 C197 176 199 191 201 212 L193 216 C189 207 187 197 184 187 C181 178 179 172 178 165 Z',
+  };
+  const FRONT = [
+    ['espalda', 'M121 54 C127 58 133 62 146 66 L153 71 C146 72 140 70 134 68 L121 63 Z'],
+    ['pecho', 'M122 73 C131 70 147 72 154 78 C159 83 163 94 163 101 C160 113 143 119 123 115 C122 106 122 87 122 73 Z'],
+    ['abdomen', 'M122 119 C128 118 135 118 141 120 L140 137 C135 139 127 138 122 136 Z'],
+    ['abdomen', 'M122 140 C128 140 135 142 140 139 L138 155 C133 157 127 157 122 155 Z'],
+    ['abdomen', 'M122 159 C127 160 133 160 138 158 L136 173 C132 176 127 178 122 177 Z'],
+    ['abdomen', 'M122 181 C128 180 132 179 135 177 C133 190 129 199 122 206 Z'],
+    ['abdomen', 'M144 121 C151 118 157 114 162 108 C159 128 155 146 152 161 C150 173 151 182 154 193 C145 191 139 185 138 178 C141 159 144 139 144 121 Z'],
+    ['hombros', ARM.h],
+    ['biceps', 'M172 124 C175 126 181 122 184 117 C184 127 189 136 190 145 C191 154 186 161 181 163 C177 160 174 153 173 144 C172 136 170 129 172 124 Z'],
+    ['antebrazo', ARM.f],
+    ['aductores', 'M124 215 C131 214 136 221 139 233 C143 249 140 273 132 295 C127 282 125 270 125 254 C125 240 126 228 124 215 Z'],
+    ['cuadriceps', 'M139 211 C145 207 153 208 159 215 C165 229 168 241 167 254 C166 271 159 289 156 306 L151 322 C148 311 148 292 147 274 C146 252 144 229 139 211 Z'],
+    ['cuadriceps', 'M144 265 C146 278 146 297 148 314 C148 319 145 325 141 323 C137 317 135 307 134 298 C138 287 142 274 144 265 Z'],
+    ['gemelos', 'M151 334 C159 339 164 354 164 369 C164 385 157 399 153 411 L148 429 C144 428 144 415 145 401 C147 382 147 361 151 334 Z'],
+    ['gemelos', 'M138 344 C143 343 146 350 145 361 C144 380 141 399 139 413 C135 407 134 399 133 386 C131 370 132 355 138 344 Z'],
+  ];
+  const BACK = [
+    ['espalda', 'M122 54 C128 59 140 64 153 70 C149 77 144 83 142 91 C133 88 126 82 122 74 Z'],
+    ['espalda', 'M122 79 C128 85 135 89 141 94 C137 110 130 123 122 130 Z'],
+    ['espalda', 'M154 81 C159 91 164 104 164 118 C161 135 155 150 153 162 C145 165 133 169 122 172 L122 133 C134 128 142 113 145 98 C148 91 150 85 154 81 Z'],
+    ['hombros', ARM.h],
+    ['triceps', 'M171 122 C176 126 181 119 184 115 C183 127 190 136 190 146 C191 154 188 162 181 164 C177 162 175 153 174 143 C172 134 169 127 171 122 Z'],
+    ['antebrazo', ARM.f],
+    ['gluteos', 'M122 176 C132 169 143 168 152 166 C152 180 157 188 158 199 C158 208 153 217 145 219 C137 223 128 219 122 214 Z'],
+    ['isquios', 'M145 221 C153 220 157 215 160 216 C165 227 169 243 167 256 C166 272 160 292 156 306 L150 323 C145 318 146 304 147 291 C149 270 147 242 145 221 Z'],
+    ['isquios', 'M124 218 C130 221 137 223 142 222 C146 244 146 266 145 280 C143 299 140 315 136 323 C131 314 130 303 129 291 C127 274 124 260 125 247 C126 237 125 226 124 218 Z'],
+    ['gemelos', 'M149 331 C158 336 164 350 164 365 C164 384 156 401 147 414 C146 399 148 388 147 374 C147 359 147 344 149 331 Z'],
+    ['gemelos', 'M143 336 C147 343 146 358 145 372 C144 387 141 402 137 411 C134 403 132 391 132 376 C130 359 132 346 143 336 Z'],
+  ];
+  const FRONT_LINES = [
+    'M128 81 C138 79 150 83 155 90', 'M139 126 C144 126 147 123 151 120',
+    'M125 126 L136 127 M125 147 L135 147 M125 167 L133 167',
+    'M177 131 C182 138 184 145 183 153', 'M185 174 C191 184 194 196 196 205',
+    'M152 221 C158 244 158 264 151 287', 'M157 349 C159 364 156 379 152 389',
+  ];
+  const BACK_LINES = [
+    'M127 65 C134 69 141 71 147 73', 'M154 96 C158 119 147 139 134 147',
+    'M130 182 C138 178 145 179 150 184', 'M152 232 C157 249 158 269 153 284',
+    'M156 346 C159 366 155 385 151 396', 'M178 130 C183 137 185 145 183 153',
+  ];
+  const JOINTS = [
+    'M195 221 C199 218 203 219 206 222 M196 231 Q199 237 204 237',
+    'M136 329 Q145 325 153 329 M138 335 Q144 339 150 336',
+    'M142 417 C140 430 140 441 140 452 M141 458 Q152 458 159 461',
   ];
 
-  const VIEWS = {
-    front: [
-      ['espalda', 'M 121.5 56 C 128 58 138 64 152 72 L 140 73 C 130 67 124 63 121.5 63 Z'],
-      ['pecho', 'M 121.5 73 C 134 72 146 72 154 75 C 160 82 162 92 160 99 C 157 110 142 116 121.5 116 Z'],
-      ['abdomen', 'M 121.5 118 L 138 118 C 140 125 139 130 138 134 L 121.5 134 Z'],
-      ['abdomen', 'M 121.5 137 L 138 137 C 140 144 139 149 138 153 L 121.5 153 Z'],
-      ['abdomen', 'M 121.5 156 L 138 156 C 140 164 139 171 137 176 L 121.5 176 Z'],
-      ['abdomen', 'M 121.5 179 L 136 179 C 132 192 126 202 121.5 208 Z'],
-      ['abdomen', 'M 141 120 C 151 118 157 128 156 138 C 154 150 149 164 141 174 C 143 158 143 138 141 120 Z'],
-      ['biceps', BICEPS],
-      ['antebrazo', FOREARM],
-      ['hombros', SHOULDER_FRONT],
-      ['aductores', 'M 122 224 C 130 224 134 238 134 256 C 134 274 130 292 122 302 Z'],
-      ['cuadriceps', 'M 136 222 C 156 224 173 242 172 274 C 171 296 164 318 155 330 L 143 330 C 145 304 144 260 136 222 Z'],
-      ['cuadriceps', 'M 132 296 C 140 296 143 312 142 330 L 131 330 C 129 320 129 306 132 296 Z'],
-      ['gemelos', 'M 139 353 C 152 355 168 372 168 396 C 168 418 156 442 144 454 L 138 454 C 140 424 140 384 139 353 Z'],
-    ],
-    back: [
-      ['espalda', 'M 121.5 52 C 130 55 142 63 155 72 L 142 92 C 134 85 127 82 121.5 82 Z'],
-      ['espalda', 'M 121.5 84 C 128 84 138 90 140 98 L 121.5 138 Z'],
-      ['espalda', 'M 158 88 C 168 100 170 120 162 146 C 150 160 138 168 121.5 172 L 121.5 142 C 134 138 144 122 142 98 Z'],
-      ['triceps', TRICEPS],
-      ['antebrazo', FOREARM],
-      ['hombros', SHOULDER_BACK],
-      ['gluteos', 'M 121.5 175 C 134 172 150 174 162 184 C 170 196 168 214 158 225 C 146 229 132 227 121.5 224 Z'],
-      ['isquios', 'M 143 226 C 155 228 170 248 168 278 C 166 304 158 322 152 330 L 140 330 C 144 300 144 260 143 226 Z'],
-      ['isquios', 'M 122 225 C 134 226 141 240 141 264 C 141 288 136 312 128 330 L 122 330 Z'],
-      ['gemelos', 'M 139 353 C 152 355 168 372 168 396 C 168 418 156 442 144 454 L 138 454 C 140 424 140 384 139 353 Z'],
-    ],
-  };
-
   function bodySVG(view) {
-    const half = BASE.map(d => `<path class="base" d="${d}"/>`).join('') +
-      VIEWS[view].map(([m, d]) => `<path class="m" data-m="${m}" d="${d}"/>`).join('');
-    const headPath = view === 'front'
-      ? 'M 120 7 C 132 7 137.5 15 137.5 26 C 137.5 35 131 43 125 47 L 120 48 L 115 47 C 109 43 102.5 35 102.5 26 C 102.5 15 108 7 120 7 Z'
-      : 'M 120 7 C 133 7 138 16 138 27 C 138 37 132 46 126 48 L 120 49 L 114 48 C 108 46 102 37 102 27 C 102 16 107 7 120 7 Z';
-    const pedestal = '<ellipse cx="120" cy="477" rx="55" ry="5" class="pod-glow"/><ellipse cx="120" cy="477" rx="35" ry="3" class="pod-inner"/>';
-    return `${pedestal}<path class="head" d="${headPath}"/><g>${half}</g><g transform="translate(240 0) scale(-1 1)">${half}</g>`;
+    const back = view === 'back';
+    const zones = back ? BACK : FRONT;
+    const half = `<path class="figure-shell" d="${SILHOUETTE}"/>` +
+      zones.map(([id, d]) => `<path class="m" data-m="${id}" d="${d}"/>`).join('') +
+      `<g class="figure-etch" aria-hidden="true">${[...JOINTS, ...(back ? BACK_LINES : FRONT_LINES)].map(d => `<path d="${d}"/>`).join('')}</g>`;
+    return `
+      <defs>
+        <linearGradient id="shellTint" x2="0.35" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#394967"/><stop offset=".46" stop-color="#26334b"/><stop offset="1" stop-color="#1b253a"/></linearGradient>
+        <linearGradient id="headTint" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#667d9f"/><stop offset=".5" stop-color="#3b4e6d"/><stop offset="1" stop-color="#222d45"/></linearGradient>
+        <pattern id="plateGrain" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 4 0" stroke="#f1f7ff" stroke-opacity=".13" stroke-width=".6"/></pattern>
+      </defs>
+      <g class="body-radar" aria-hidden="true">
+        <path d="M120 62V448 M41 134H199 M42 242H198 M54 342H186" />
+        <path d="M53 63H37V79 M187 63H203V79 M37 409V425H53 M203 409V425H187" />
+        <ellipse cx="120" cy="468" rx="76" ry="8"/><ellipse cx="120" cy="468" rx="53" ry="4"/>
+      </g>
+      <path class="figure-mid" d="M117 47H123L124 208 120 218 116 208Z"/>
+      <g>${half}</g><g transform="translate(240 0) scale(-1 1)">${half}</g>
+      <path class="figure-head" d="${HEAD}"/>
+      <path class="figure-etch figure-face" d="${back ? 'M108 27 Q120 36 132 27 M113 46 Q120 50 127 46' : 'M106 24 Q120 16 134 24 M107 35 Q110 43 116 46 M124 46 Q130 43 133 35'}"/>
+      <g class="figure-grain" pointer-events="none" aria-hidden="true">${zones.map(([,d]) => `<path d="${d}"/>`).join('')}</g>
+      <g class="figure-grain" transform="translate(240 0) scale(-1 1)" pointer-events="none" aria-hidden="true">${zones.map(([,d]) => `<path d="${d}"/>`).join('')}</g>`;
   }
 
   /* ---------- Vistas derivadas (ejercicio guía + simulación) ---------- */
@@ -267,7 +282,7 @@
     const keyboardTargets = new Set();
     svg.querySelectorAll('.m').forEach(el => {
       const id = el.dataset.m, v = state.v[id];
-      if (v) { el.style.fill = TIERS[v.tier].color; el.style.setProperty('--c', TIERS[v.tier].color); }
+      if (v) { el.classList.add('rated'); el.style.setProperty('--muscle', TIERS[v.tier].color); }
       if (id === state.selected) el.classList.add('sel');
       if (state.result && !keyboardTargets.has(id)) {
         keyboardTargets.add(id);
