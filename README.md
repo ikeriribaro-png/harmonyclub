@@ -8,7 +8,7 @@ Todo se calcula en el navegador: el CSV no sale de tu dispositivo.
 
 ## Publicarlo en GitHub Pages
 
-1. Crea un repositorio nuevo y sube estos archivos a la raíz: `index.html`, `style.css`, `mena.webp`, `mena-reflejo.webp`, `app.js`, `ranks.js` y este `README.md`.
+1. Crea un repositorio nuevo y sube estos archivos a la raíz: `index.html`, `style.css`, `mena.webp`, `mena-luz.webp`, `app.js`, `ranks.js` y este `README.md`.
 2. En el repositorio ve a **Settings → Pages**.
 3. En **Build and deployment**, elige **Deploy from a branch**, rama `main` y carpeta `/ (root)`.
 4. Guarda. En uno o dos minutos la web estará en `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.

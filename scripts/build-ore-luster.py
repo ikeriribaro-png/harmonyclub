@@ -1,4 +1,4 @@
-"""Generate the alpha-only lighting mask from the published ore texture."""
+"""Generate a transparent light layer aligned with the ore texture."""
 from pathlib import Path
 from PIL import Image, ImageFilter
 
@@ -8,14 +8,22 @@ rock.thumbnail((720, 720), Image.Resampling.LANCZOS)
 mask = Image.new("L", rock.size)
 
 def ramp(n, lo, hi):
-    return min(1., max(0., (n-lo)/(hi-lo)))
+    return min(1., max(0., (n - lo) / (hi - lo)))
+
+def pixels(im):
+    return im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()
 
 mask.putdata([
-    round(255 * ramp(b-r, 18, 55) * ramp(b-g, 10, 30) * ramp(b, 28, 102))
-    for r, g, b in rock.getdata()
+    round(255 * ramp(b - r, 12, 45) * ramp(b - g, 6, 25) * ramp(b, 23, 80))
+    for r, g, b in pixels(rock)
 ])
-alpha = mask.filter(ImageFilter.GaussianBlur(radius=.75))
-layer = Image.new("RGBA", rock.size, "white")
-layer.putalpha(alpha)
-layer.save(root / "mena-reflejo.webp", lossless=True, method=6)
-print("Strongly lit mask:", round(sum(n > 55 for n in alpha.getdata())*100 / (alpha.width * alpha.height), 2), "%")
+# Keep strong light inside the mineral, with a small soft halo in the stone.
+core = mask.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(radius=.8))
+halo = core.filter(ImageFilter.GaussianBlur(radius=3.0))
+layer = Image.new("RGBA", rock.size)
+layer.putdata([
+    (round(17 + 125 * c / 255), round(89 + 132 * c / 255), round(229 + 26 * c / 255),
+     min(244, round(c * .86 + h * .34)))
+    for c, h in zip(pixels(core), pixels(halo))
+])
+layer.save(root / "mena-luz.webp", quality=86, method=6)
