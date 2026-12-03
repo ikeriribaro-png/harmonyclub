@@ -439,26 +439,30 @@ const Ranks = (() => {
       const series = ratedSet(r, info, bodyweight);
       if (!series) continue;
       const key = exerciseKey(name, overrides), session = Number.isFinite(r._t) ? r._t : null;
-      if (!record.has(key)) record.set(key, { name, best: series, bySession: new Map(), sets: 0 });
+      if (!record.has(key)) record.set(key, { name, best: series, bestDated: null, datedName: null, sessions: new Set(), sets: 0 });
       const e = record.get(key);
       if (series.e1rm > e.best.e1rm) { e.best = series; e.name = name; }
-      if (!e.bySession.has(session) || series.e1rm > e.bySession.get(session).e1rm) e.bySession.set(session, series);
+      if (session !== null) {
+        e.sessions.add(session);
+        if (!e.bestDated || series.e1rm > e.bestDated.e1rm) {
+          e.bestDated = series;
+          e.datedName = name;
+        }
+      }
       sets++; e.sets++;
     }
 
     const exercises = [];
-    for (const { name, best, bySession, sets: exerciseSets } of record.values()) {
+    for (const e of record.values()) {
+      // Undated marks are a fallback for exercises with no dated work.
+      const best = e.bestDated || e.best;
+      const name = e.datedName || e.name;
       const { muscle, k, bw, kind, reference } = best.info;
       const f = sex === 'f' ? (LOWER.has(muscle) ? FEMALE_FACTOR.lower : FEMALE_FACTOR.upper) : 1;
       const scale = k * f * bodyweight;
-      const dates = [...bySession.keys()].filter(Number.isFinite).sort((a, b) => a - b);
-      // A file without dates can still work in all-history mode, but its series
-      // don't count as separate training sessions or outweigh dated work.
-      const marks = dates.length ? dates.map(day => bySession.get(day)) : [bySession.get(null)];
-      const latest = marks[marks.length - 1];
-      const score = marks.reduce((sum, mark) => sum + scoreFromRatio(mark.e1rm / scale), 0) / marks.length;
-      exercises.push({ name, muscle, kind, reference, bw, scale, sets: exerciseSets, best, latest,
-        sessions: dates.length, marks: marks.length, score, tier: tierIndex(score) });
+      const score = scoreFromRatio(best.e1rm / scale);
+      exercises.push({ name, muscle, kind, reference, bw, scale, sets: e.sets, best,
+        sessions: e.sessions.size, score, tier: tierIndex(score) });
     }
     exercises.sort((a, c) => c.score - a.score);
 
@@ -484,8 +488,8 @@ const Ranks = (() => {
 
   function simulateMuscle(muscle, exercise, newEstimate) {
     if (!Number.isFinite(newEstimate) || !muscle.topExercises.includes(exercise)) return muscle.score;
-    const change = scoreFromRatio(newEstimate / exercise.scale) - scoreFromRatio(exercise.latest.e1rm / exercise.scale);
-    return Math.max(0, Math.min(100, muscle.score + change / exercise.marks / muscle.topExercises.length));
+    const change = Math.max(0, scoreFromRatio(newEstimate / exercise.scale) - exercise.score);
+    return Math.min(100, muscle.score + change / muscle.topExercises.length);
   }
 
   function formatDate(ts) {

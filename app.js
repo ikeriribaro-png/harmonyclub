@@ -287,8 +287,8 @@
     const m = state.result.muscles[id]; if (!m) return null;
     const ex = m.topExercises.find(e => e.name === state.guide[id]) || m.top;
     const sim = state.sim[id];
-    const w = sim ? sim.w : ex.latest.w, reps = sim ? sim.reps : ex.latest.reps;
-    const e1 = sim ? e1rm(ex.bw ? bodyweight() + w : w, reps) : ex.latest.e1rm;
+    const w = sim ? sim.w : ex.best.w, reps = sim ? sim.reps : ex.best.reps;
+    const e1 = sim ? e1rm(ex.bw ? bodyweight() + w : w, reps) : ex.best.e1rm;
     const score = sim ? simulateMuscle(m, ex, e1) : m.score, tier = tierIndex(score);
     let next = null, frac = 1;
     if (tier < TIERS.length - 1) {
@@ -547,14 +547,14 @@
       'Estimación orientativa: las cargas no son equivalentes entre máquinas.';
     $('#guideNote').textContent = labels[ex.kind];
     $('#dRankExercises').innerHTML = v.m.topExercises.map(e =>
-      `<li><span>${esc(e.name)}</span><small>${e.sessions ? e.sessions + (e.sessions === 1 ? ' sesión' : ' sesiones') : 'Sin fecha'}</small></li>`).join('');
+      `<li><span>${esc(e.name)}</span><small>${e.sessions ? e.sessions + (e.sessions === 1 ? ' sesión' : ' sesiones') : 'Sin fecha'}</small><small>${n1(e.score)} pts</small></li>`).join('');
     $('#dTier').textContent = tierLabel(v.tier).replace(/^(\S+)/, s => s[0] + s.slice(1).toLowerCase());
     $('#dNext').textContent = v.next ? `Faltan +${n1(v.next.delta)} puntos para ${TIERS[v.next.tier].name}` : 'Rango máximo alcanzado';
     $('#dBar').style.width = `${Math.round(v.frac * 100)}%`;
     $('#lblW').textContent = v.ex.bw ? 'Lastre añadido (kg)' : 'Carga levantada (kg)';
     $('#dNote').textContent = v.simulated
-      ? `Simulación de la última marca: ${n1(v.ex.latest.w)} kg × ${v.ex.latest.reps} en el historial.`
-      : `Última marca del ejercicio${v.ex.bw ? ' (lastre sobre tu peso corporal)' : ''}. Puedes simularla sin cambiar el historial.`;
+      ? `Mejor marca registrada: ${n1(v.ex.best.w)} kg × ${v.ex.best.reps}. La simulación solo cambia el rango si la superas.`
+      : `Mejor marca del periodo${v.ex.bw ? ' (lastre sobre tu peso corporal)' : ''}. Puedes simular una marca nueva sin cambiar el historial.`;
     $('#simReset').hidden = !v.simulated;
 
     if (fillInputs) {
