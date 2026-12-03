@@ -31,6 +31,40 @@ body:has(.layout.empty) .ore-field {
     linear-gradient(180deg, #04060828 0%, #04060922 65%, #0406084f 100%),
     #0d1117 url("mena.webp?v=compact-ore-1") center / cover no-repeat;
 }
+/* La máscara coincide con las inclusiones azules de la roca, incluso al recortar en móvil. */
+.ore-luster { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (mask-image: url("mena-reflejo.webp")) or (-webkit-mask-image: url("mena-reflejo.webp")) {
+    .ore-luster {
+      display: block; position: absolute; inset: 0;
+      -webkit-mask: url("mena-reflejo.webp?v=ore-luster-1") center / cover no-repeat;
+      mask: url("mena-reflejo.webp?v=ore-luster-1") center / cover no-repeat;
+      mix-blend-mode: screen;
+    }
+    .ore-luster::before, .ore-luster::after {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, #83d8fff2 0%, #288bffb5 16%, #1858cb38 37%, transparent 58%);
+      opacity: 0;
+    }
+    .ore-luster::before { animation: ore-luster-flow 7.6s ease-in-out infinite; }
+    .ore-luster::after {
+      background: radial-gradient(ellipse at center, #c0ecffbf 0%, #58b6ffa6 12%, #194dbe25 35%, transparent 52%);
+      animation: ore-luster-echo 10.4s -4.1s ease-in-out infinite;
+    }
+  }
+}
+@keyframes ore-luster-flow {
+  0%, 100% { opacity: 0; transform: translate(-39%, 39%); }
+  20% { opacity: .84; }
+  49% { opacity: .96; }
+  72% { opacity: 0; transform: translate(41%, -53%); }
+}
+@keyframes ore-luster-echo {
+  0%, 100% { opacity: 0; transform: translate(45%, 48%); }
+  23% { opacity: .72; }
+  51% { opacity: .79; }
+  77% { opacity: 0; transform: translate(-33%, -47%); }
+}
 .layout.empty, body:has(.layout.empty) footer { position: relative; }
 .layout.empty .welcome { box-shadow: 0 16px 48px #000b; }
 body:has(.layout.empty) footer p { color: #c4cbd7; text-shadow: 0 1px 5px #000, 0 0 8px #000; }
