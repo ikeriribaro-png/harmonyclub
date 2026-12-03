@@ -48,8 +48,13 @@
     const el = document.querySelector('#historyList'); if (!el) return;
     const histSec = document.querySelector('#history');
     let hist = []; try { hist = JSON.parse(localStorage.getItem('ranks-history') || '[]'); } catch(_) {}
-    if (state.demo || !hist.length) { if (histSec) histSec.hidden = true; return; }
-    if (histSec) histSec.hidden = false;
+    const disclosure = $('#welcomeHistory');
+    const hasHistory = !state.demo && hist.length > 0;
+    disclosure.hidden = !!state.rows || !hasHistory;
+    histSec.hidden = !hasHistory;
+    if (!hasHistory) return;
+    const slot = state.rows ? $('#results') : disclosure;
+    if (histSec.parentElement !== slot) slot.append(histSec);
     el.innerHTML = hist.slice().reverse().slice(0, 10).map(h => {
       const d = Ranks.formatDate ? Ranks.formatDate(h.date) : new Date(h.date).toLocaleDateString();
       return '<div class="history-item"><span class="date">' + esc(d) + '</span><span class="rank" style="color:' + (TIERS.find(t=>t.name===(h.globalTier === 'Top 1%' ? 'Élite' : h.globalTier))||TIERS[0]).color + '">' + esc(h.globalTier === 'Top 1%' ? 'Élite' : h.globalTier) + ' · ' + h.global + '</span><span>Sim: ' + (h.symmetry != null ? h.symmetry + '%' : '–') + '</span></div>';
@@ -475,6 +480,9 @@
   function renderAll(fillInputs = true) {
     const has = !!state.result;
     $('#app').classList.toggle('empty', !has);
+    $('#phone').hidden = !has;
+    // Leave the profile and filters available if a parsed CSV needs corrections.
+    $('#results').hidden = !state.rows;
     $('#welcome').hidden = has; $('#detail').hidden = !has; $('#breakdown').hidden = !has;
     // Show an unreadable CSV next to the import button; keep filter and weight
     // errors next to the profile fields.

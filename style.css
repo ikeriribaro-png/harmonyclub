@@ -257,35 +257,25 @@ footer p { margin: 0; max-width: 72ch; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* Entrada, cobertura y ficha móvil */
-.layout.empty { row-gap: 14px; }
-.layout.empty .phone { opacity: .9; }
-.layout.empty .pill-global,
-.layout.empty .pill-bw,
-.layout.empty .gems,
-.layout.empty .map-insights,
-.layout.empty .phone-foot { display: none; }
-.layout.empty #body { width: min(100%, 168px); }
+.layout.empty { width: min(620px, 100% - 32px); grid-template-columns: minmax(0, 1fr); gap: 12px; }
 body:has(.layout.empty) .bar-in { min-height: 54px; }
 .bar-right [data-view] { min-height: 36px; }
-.welcome { padding: clamp(16px, 4vw, 22px); }
-.welcome h1 { margin: 0; max-width: 22ch; font-size: clamp(1.6rem, 5.3vw, 2.25rem); font-weight: 800; line-height: 1.12; letter-spacing: -.035em; text-wrap: balance; }
-.welcome p.welcome-intro { margin: 8px 0 14px; font-size: 1rem; line-height: 1.4; }
-.welcome .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.welcome .actions button { min-height: 44px; padding: 8px 6px; line-height: 1.25; }
-.export-help { margin-top: 6px; color: #b7c4e0; font-size: .875rem; }
-.export-help summary { cursor: pointer; min-height: 44px; padding-block: 11px; }
+.welcome { padding: clamp(16px, 4vw, 24px); }
+.welcome h1 { margin: 0; font-size: clamp(1.65rem, 5.3vw, 2.15rem); font-weight: 800; line-height: 1.12; letter-spacing: -.035em; }
+.welcome p.welcome-intro { margin: 8px 0 14px; max-width: 44ch; font-size: 1rem; line-height: 1.4; }
+.welcome .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.welcome .actions button { min-height: 44px; padding: 8px 16px; line-height: 1.25; }
+.export-help, .welcome-history { margin-top: 6px; color: #b7c4e0; font-size: .875rem; }
+.welcome details summary { cursor: pointer; min-height: 44px; padding-block: 11px; }
 .export-help p { margin: 0 0 6px; }
-@media (min-width: 1021px) {
-  .layout.empty { align-content: start; grid-template-areas: "map welcome" "map profile"; }
-  .layout.empty .welcome { grid-area: welcome; }
-  .layout.empty .phone { grid-area: map; }
-  .layout.empty .col { grid-area: profile; }
-}
+.welcome-history { border-top: 1px solid var(--line); margin-top: 0; }
+.welcome-history .history-card { animation: none; box-shadow: none; padding: 10px; }
+.welcome-history .history-card h2, .welcome-history #exportImg { display: none; }
+body:has(.layout.empty) footer { width: min(620px, 100% - 32px); padding-top: 0; }
 @media (max-width: 520px) {
-  .layout.empty { margin-top: 10px; }
-  .layout.empty .phone { padding: 12px; }
-  .layout.empty .map-toolbar { margin-top: 6px; }
-  .layout.empty #body { width: min(100%, 128px); }
+  .layout.empty { margin-top: 10px; margin-bottom: 16px; }
+  .welcome .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welcome .actions button { padding-inline: 5px; }
 }
 .phone-top { flex-wrap: wrap; }
 .coverage, .demo-tag { margin: 8px 0 0; color: #bcc7df; font-size: .8rem; }

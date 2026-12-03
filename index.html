@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=compact-home-1">
+  <link rel="stylesheet" href="style.css?v=welcome-only-1">
 </head>
 <body>
   <header class="bar">
@@ -34,8 +34,8 @@
 
   <main class="layout empty" id="app">
     <section class="card welcome" id="welcome" aria-labelledby="welcomeTitle">
-      <h1 id="welcomeTitle">Tu fuerza, músculo a músculo</h1>
-      <p class="welcome-intro">Descubre tus rangos con tu CSV de Hevy. El archivo no sale de tu navegador.</p>
+      <h1 id="welcomeTitle">Tus rangos</h1>
+      <p class="welcome-intro">Mira tu fuerza por músculo con tu CSV de Hevy.</p>
       <div class="actions">
         <button type="button" class="btn-primary" data-import>Importar CSV</button>
         <button type="button" class="btn-ghost" id="demo">Probar demo</button>
@@ -43,12 +43,15 @@
       <div id="welcomeErrorSlot"></div>
       <details class="export-help">
         <summary>¿Dónde encuentro mi CSV?</summary>
-        <p>En Hevy: Perfil → Ajustes → Exportar datos → Exportar entrenamientos.</p>
+        <p>En Hevy: Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos. El CSV no sale de tu navegador.</p>
+      </details>
+      <details class="welcome-history" id="welcomeHistory" hidden>
+        <summary>Importaciones guardadas</summary>
       </details>
     </section>
 
     <!-- ===== Tarjeta tipo móvil ===== -->
-    <section class="phone" id="phone" aria-label="Mapa muscular">
+    <section class="phone" id="phone" aria-label="Mapa muscular" hidden>
       <div class="phone-top">
         <span class="phone-title">Tu mapa</span>
         <span class="pill-global" id="globalPill" tabindex="-1" style="--c:#3f6dff">GLOBAL: –</span>
@@ -84,7 +87,7 @@
     </section>
 
     <!-- ===== Columna derecha ===== -->
-    <div class="col">
+    <div class="col" id="results" hidden>
       <section class="card" id="profile">
         <div class="card-head">
           <h2>PERFIL &amp;<br>SIMULACIÓN</h2>
@@ -205,6 +208,6 @@
 
   <div class="dropveil" id="veil">Suelta tu CSV de Hevy</div>
   <script src="ranks.js?v=2"></script>
-  <script src="app.js?v=compact-home-1"></script>
+  <script src="app.js?v=welcome-only-1"></script>
 </body>
 </html>
