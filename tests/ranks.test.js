@@ -124,6 +124,8 @@ ${pec},500,1,,normal`);
 
 test('unifica las traducciones nuevas sin mezclar equipo ni puntuar variantes sin referencia', () => {
   const aliases = [
+    ["Press de Banca Inclinado (Máquina Smith)", "Incline Bench Press (Smith Machine)"],
+    ["Press de Hombros (Mancuerna)", "Overhead Press (Dumbbell)"],
     ["Extensiones a Una Pierna", "Single Leg Extensions"],
     ["Peso Muerto Rumano (Máquina Smith)", "Romanian Deadlift (Smith Machine)"],
     ["Remo Sentado con Agarre en V (Cable)", "Seated Cable Row - V Grip (Cable)"],
@@ -138,6 +140,8 @@ test('unifica las traducciones nuevas sin mezclar equipo ni puntuar variantes si
   assert.equal(lookup('Curls de Piernas de Pie').muscle, 'isquios');
   assert.equal(lookup('Curls de Piernas de Pie').kind, 'unrated');
   assert.equal(lookup('Press de Pecho Inclinado (Máquina)').kind, 'unrated');
+  assert.equal(lookup('Vuelos Posteriores (Mancuerna)').muscle, 'hombros');
+  assert.equal(lookup('Press de Banca Inclinado (Máquina Smith)').kind, 'unrated');
   const rows = data('Peso Muerto Rumano (Máquina Smith),50,4,2026-03-01,normal\nRomanian Deadlift (Smith Machine),55,4,2026-03-05,normal\nRomanian Deadlift (Barbell),60,4,2026-03-06,normal');
   assert.equal(analyse(rows, settings).exercises.length, 2);
   assert.deepEqual(exerciseProgress(rows, 'Romanian Deadlift (Smith Machine)', settings).map(p=>p.w), [50,55]);

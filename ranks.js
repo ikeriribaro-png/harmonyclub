@@ -219,7 +219,30 @@ const Ranks = (() => {
     ["Tríceps con Polea", "Triceps Pushdown"],
     ["Vuelos Posteriores (Máquina)", "Rear Delt Reverse Fly (Machine)"],
     ["Vuelos Posteriores a Un Brazo (Cable)", "Reverse Fly Single Arm (Cable)"],
-  ].map(([label, english]) => [normalizeTitle(label), english]));
+      ["Aperturas (Máquina)", "Chest Fly (Machine)"],
+    ["Aperturas de Pecho Sentado (Cable)", "Seated Chest Flys (Cable)"],
+    ["Cinta", "Treadmill"],
+    ["Curl de Muñeca Palmas arriba", "Seated Palms Up Wrist Curl"],
+    ["Curl por detrás de la espalda (Polea)", "Behind the Back Curl (Cable)"],
+    ["Curls de Concentración", "Concentration Curl"],
+    ["Dominada (Con Peso Añadido)", "Pull Up (Weighted)"],
+    ["Dominadas Chin Up (Asistida)", "Chin Up (Assisted)"],
+    ["Elevacion Laterales (Máquina)", "Lateral Raise (Machine)"],
+    ["Elevación Lateral a un Brazo (Cable)", "Single Arm Lateral Raise (Cable)"],
+    ["Elevación de Gemelos a Una Pierna (Macuerna)", "Single Leg Standing Calf Raise (Dumbbell)"],
+    ["Elevación de Gemelos a Una Pierna (Mancuerna)", "Single Leg Standing Calf Raise (Dumbbell)"],
+    ["Extensión de Tríceps (Mancuerna)", "Triceps Extension (Dumbbell)"],
+    ["Jalón al Pecho a Un Brazo", "Single Arm Lat Pulldown"],
+    ["Máquina de Remo", "Rowing Machine"],
+    ["Máquina para Fondos Sentado", "Seated Dip Machine"],
+    ["Overhead Press (Dumbbell)", "Shoulder Press (Dumbbell)"],
+    ["Peso Muerto Romano (Barra)", "Romanian Deadlift (Barbell)"],
+    ["Press de Banca Inclinado (Máquina Smith)", "Incline Bench Press (Smith Machine)"],
+    ["Remo Alto Iso-Lateral", "Iso-Lateral High Row (Machine)"],
+    ["Rodillas al Pecho en Barras Paralelas", "Knee Raise Parallel Bars"],
+    ["Sentadilla Búlgara", "Bulgarian Split Squat (Dumbbell)"],
+    ["Vuelos Posteriores (Mancuerna)", "Chest Supported Reverse Fly (Dumbbell)"],
+].map(([label, english]) => [normalizeTitle(label), english]));
 
   function canonicalExercise(name) {
     return Object.hasOwn(EX, name) ? name : HEVY_ES.get(normalizeTitle(name)) ?? name;
@@ -264,6 +287,10 @@ const Ranks = (() => {
   const KNOWN_UNRATED = new Map([
     ['Standing Leg Curls', 'isquios'],
     ['Incline Chest Press (Machine)', 'pecho'],
+    ['Incline Bench Press (Smith Machine)', 'pecho'],
+    ['Chest Supported Reverse Fly (Dumbbell)', 'hombros'],
+    ['Chin Up (Assisted)', 'espalda'],
+    ['Knee Raise Parallel Bars', 'abdomen'],
   ]);
 
   const MAX_REPS = 12;
