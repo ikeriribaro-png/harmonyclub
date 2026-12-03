@@ -13,7 +13,7 @@ const Ranks = (() => {
     { id: 'esmeralda', name: 'Esmeralda', min: 80, top: 20, color: '#1fb870' },
     { id: 'diamante',  name: 'Diamante',  min: 90, top: 10, color: '#2fa8f2' },
     { id: 'maestro',   name: 'Maestro',   min: 95, top: 5,  color: '#a97bff' },
-    { id: 'top1',      name: 'Top 1%',    min: 99, top: 1,  color: '#3f6dff' },
+    { id: 'top1',      name: 'Élite',    min: 99, top: 1,  color: '#3f6dff' },
   ];
 
   // Ratio (1RM estimado / peso corporal) del press banca de un hombre → percentil estimado.
@@ -157,13 +157,59 @@ const Ranks = (() => {
     [/lateral raise|elevaci[oó]n lateral/i, 'hombros', 0.16],
   ];
 
-  function lookup(name) {
-    if (EX[name]) return { muscle: EX[name][0], k: EX[name][1], bw: !!EX[name][2], guessed: false };
-    for (const [re, m, k] of FALLBACK) if (re.test(name)) {
+  const MAX_REPS = 12;
+  const catalogOrder = new Map(Object.keys(EX).map((name, i) => [name, i]));
+  const isFreeWeight = name => /\b(barbell|dumbbell|kettlebell)\b/i.test(name);
+  function lookup(name, overrides = {}) {
+    const override = Object.hasOwn(overrides, name) ? overrides[name] : null;
+    if (override && Object.hasOwn(MUSCLES, override.muscle)) {
+      const row = Object.hasOwn(EX, override.reference) ? EX[override.reference] : null;
+      if (row && row[0] === override.muscle) {
+        return { muscle: override.muscle, k: row[1], bw: !!row[2], kind: 'manual', reference: override.reference };
+      }
+      return { muscle: override.muscle, k: null, bw: false, kind: 'unrated' };
+    }
+    if (Object.hasOwn(EX, name)) {
+      const [muscle, k, bw] = EX[name];
+      return { muscle, k, bw: !!bw, kind: bw || isFreeWeight(name) ? 'standard' : 'equipment', reference: name };
+    }
+    for (const [re, muscle, k] of FALLBACK) if (re.test(name)) {
       const adj = /dumbbell|mancuerna/i.test(name) ? 0.4 : /single|unilateral/i.test(name) ? 0.5 : 1;
-      return { muscle: m, k: k * adj, bw: false, guessed: true };
+      return { muscle, k: k * adj, bw: false, kind: 'guessed' };
     }
     return null;
+  }
+
+  function ratedSet(row, info, bodyweight) {
+    if (!info?.k || (row.set_type || '').trim().toLowerCase() === 'warmup') return null;
+    const raw = String(row.weight_kg ?? '').trim().replace(',', '.');
+    const w = raw ? Number(raw) : (info.bw ? 0 : NaN);
+    const reps = Number(row.reps);
+    if (!Number.isInteger(reps) || reps < 1 || reps > MAX_REPS || !Number.isFinite(w)) return null;
+    const load = info.bw ? bodyweight + w : w;
+    if (!(load > 0) || !Number.isFinite(load)) return null;
+    const estimate = e1rm(load, reps);
+    return Number.isFinite(estimate) ? { w, reps, e1rm: estimate, t: row._t, info } : null;
+  }
+
+  function periodBounds(rows, days) {
+    const last = rows.reduce((latest, r) => Number.isFinite(r._t) && (latest == null || r._t > latest) ? r._t : latest, null);
+    return { last, cutoff: days && last != null ? last - days * 864e5 : null };
+  }
+
+  function exerciseProgress(rows, name, { bodyweight, days = 0, overrides = {} }) {
+    const { cutoff } = periodBounds(rows, days);
+    const info = lookup(name, overrides);
+    const points = new Map();
+    for (const row of rows) {
+      if ((row.exercise_title || '').trim() !== name || !Number.isFinite(row._t) || (cutoff != null && row._t < cutoff)) continue;
+      const best = ratedSet(row, info, bodyweight);
+      if (!best) continue;
+      const date = new Date(row._t);
+      const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+      if (!points.has(day) || best.e1rm > points.get(day).e1rm) points.set(day, { ...best, date: day });
+    }
+    return [...points.values()].sort((a, b) => a.date - b.date);
   }
 
   /* ---------- Matemáticas de puntuación ---------- */
@@ -244,47 +290,50 @@ const Ranks = (() => {
     };
   }
 
-  function analyse(rows, { bodyweight, sex = 'm', days = 0 }) {
-    const times = rows.map(r => r._t).filter(Boolean);
-    const last = times.length ? Math.max(...times) : null;
-    const cutoff = days && last ? last - days * 864e5 : -Infinity;
-    const best = new Map(), counts = new Map(), unknown = new Map();
+  function analyse(rows, { bodyweight, sex = 'm', days = 0, overrides = {} }) {
+    const { last, cutoff } = periodBounds(rows, days);
+    const best = new Map(), counts = new Map(), unknown = new Map(), unrated = new Map();
     let sets = 0;
-
     for (const r of rows) {
-      if (days && r._t && r._t < cutoff) continue;
-      if ((r.set_type || 'normal').toLowerCase() === 'warmup') continue;
+      if (cutoff != null && (!Number.isFinite(r._t) || r._t < cutoff)) continue;
+      if ((r.set_type || '').trim().toLowerCase() === 'warmup') continue;
       const name = (r.exercise_title || '').trim();
-      const info = lookup(name); if (!info) { if (name) unknown.set(name, (unknown.get(name) || 0) + 1); continue; }
-      const w = parseFloat(r.weight_kg) || 0, reps = parseFloat(r.reps) || 0;
-      if (reps < 1 || reps > 30 || (!info.bw && w <= 0)) continue;
-      const est = e1rm(info.bw ? bodyweight + w : w, reps);
+      const info = lookup(name, overrides);
+      if (!info) { if (name) unknown.set(name, (unknown.get(name) || 0) + 1); continue; }
+      if (info.kind === 'unrated') { unrated.set(name, info.muscle); continue; }
+      const candidate = ratedSet(r, info, bodyweight);
+      if (!candidate) continue;
       sets++; counts.set(name, (counts.get(name) || 0) + 1);
       const b = best.get(name);
-      if (!b || est > b.e1rm) best.set(name, { w, reps, e1rm: est, t: r._t, info });
+      if (!b || candidate.e1rm > b.e1rm) best.set(name, candidate);
     }
 
     const exercises = [];
     for (const [name, b] of best) {
-      const { muscle, k, bw, guessed } = b.info;
+      const { muscle, k, bw, kind, reference } = b.info;
       const f = sex === 'f' ? (LOWER.has(muscle) ? FEMALE_FACTOR.lower : FEMALE_FACTOR.upper) : 1;
-      const scale = k * f * bodyweight;                    // e1RM (kg) equivalente a "ratio 1" de la curva
+      const scale = k * f * bodyweight;
       const score = scoreFromRatio(b.e1rm / scale);
-      exercises.push({ name, muscle, guessed, bw, scale, sets: counts.get(name), best: b, score, tier: tierIndex(score) });
+      exercises.push({ name, muscle, kind, reference, bw, scale, sets: counts.get(name), best: b, score, tier: tierIndex(score) });
     }
     exercises.sort((a, c) => c.score - a.score);
 
-    // Cada músculo se puntúa con su ejercicio guía: el mejor puntuado con al menos 3 series (o el mejor, si ninguno llega)
+    // Prioriza referencias estables, después equipos conocidos y por último aproximaciones.
+    const priority = { standard: 0, equipment: 1, manual: 2, guessed: 3 };
+    const compareGuide = (a, b) => priority[a.kind] - priority[b.kind] ||
+      Number(b.sets >= 3) - Number(a.sets >= 3) ||
+      (catalogOrder.get(a.name) ?? Infinity) - (catalogOrder.get(b.name) ?? Infinity) ||
+      b.sets - a.sets || a.name.localeCompare(b.name);
     const muscles = {};
     for (const id of Object.keys(MUSCLES)) {
-      const list = exercises.filter(e => e.muscle === id);
+      const list = exercises.filter(e => e.muscle === id).sort(compareGuide);
       if (!list.length) { muscles[id] = null; continue; }
-      const guide = list.find(e => e.sets >= 3) || list[0];
+      const guide = list[0];
       muscles[id] = { id, score: guide.score, tier: guide.tier, top: guide, list };
     }
     const scored = Object.values(muscles).filter(Boolean).map(m => ({ id: m.id, score: m.score }));
     return {
-      exercises, muscles, sets, unknown: [...unknown.entries()].sort((a, c) => c[1] - a[1]),
+      exercises, muscles, sets, unknown: [...unknown.entries()].sort((a, c) => c[1] - a[1]), unrated: [...unrated],
       ...summary(scored), lastDate: last,
     };
   }
@@ -303,6 +352,6 @@ const Ranks = (() => {
     return { date: Date.now(), bodyweight, global: Math.round(result.overall.score * 10) / 10, globalTier: TIERS[result.overall.tier].name, symmetry: result.symmetry, muscles: ms, sets: result.sets, exercises: result.exercises.length };
   }
 
-  return { TIERS, MUSCLES, LOWER, EX, ANCHORS, parseCSV, loadHevy, analyse, summary, e1rm, scoreFromRatio, ratioFromScore, tierIndex, formatDate, exportSummary };
+  return { TIERS, MUSCLES, LOWER, EX, ANCHORS, MAX_REPS, lookup, exerciseProgress, parseCSV, loadHevy, analyse, summary, e1rm, scoreFromRatio, ratioFromScore, tierIndex, formatDate, exportSummary };
 })();
 if (typeof module !== 'undefined') module.exports = Ranks;
