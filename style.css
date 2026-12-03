@@ -50,6 +50,43 @@ body:has(.layout.empty) .ore-field {
 .layout.empty .welcome { box-shadow: 0 16px 48px #000b; }
 body:has(.layout.empty) footer p { color: #c4cbd7; text-shadow: 0 1px 5px #000, 0 0 8px #000; }
 
+/* La misma veta, detrás de todo el panel de resultados.
+   La roca es neutra; solo las inclusiones reciben el color del rango. */
+body { isolation: isolate; }
+.rank-ore {
+  --rank-ore-color: #d3d9e4;
+  display: none; position: fixed; inset: 0; z-index: -1;
+  overflow: hidden; pointer-events: none; background: #080a0c;
+}
+.rank-ore[data-rank] { display: block; }
+.rank-ore::before, .rank-ore-reveal, .rank-ore-glow, .rank-ore-glow::before, .rank-ore-glow::after {
+  position: absolute; inset: 0;
+}
+.rank-ore::before {
+  content: '';
+  background: url("mena.webp?v=compact-ore-1") center / cover no-repeat;
+  filter: grayscale(1) brightness(.77);
+}
+.rank-ore-reveal { mix-blend-mode: screen; }
+.rank-ore-glow { opacity: .76; }
+.rank-ore-glow::before, .rank-ore-glow::after {
+  content: ''; background-color: var(--rank-ore-color);
+  -webkit-mask: url("mena-luz.webp?v=ore-light-2") center / cover no-repeat;
+  mask: url("mena-luz.webp?v=ore-light-2") center / cover no-repeat;
+}
+.rank-ore-glow::before { filter: blur(7px); opacity: .55; }
+.rank-ore-glow::after { background-color: color-mix(in srgb, var(--rank-ore-color) 85%, white); }
+@media (prefers-reduced-motion: no-preference) {
+  .rank-ore[data-rank] .rank-ore-glow { animation: rank-ore-breathe 4s ease-in-out infinite; }
+}
+@keyframes rank-ore-breathe {
+  0%, 100% { opacity: .53; }
+  46% { opacity: .96; }
+}
+@media (forced-colors: active) {
+  .rank-ore[data-rank] { display: none; }
+}
+
 /* ---------- Scrollbar ---------- */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
