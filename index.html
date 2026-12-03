@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
   <title>Harmony Club · Tu mapa de fuerza</title>
   <meta name="description" content="Importa tu CSV de Hevy y descubre tu rango de fuerza por grupo muscular. Todo se calcula en tu navegador.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=welcome-profile-1">
+  <link rel="stylesheet" href="style.css?v=hevy-style-1">
 </head>
 <body>
   <header class="bar">
@@ -53,8 +54,14 @@
         </div>
       </div>
       <div class="actions">
-        <button type="button" class="btn-primary" data-import>Importar CSV</button>
-        <button type="button" class="btn-ghost" id="demo">Probar demo</button>
+        <button type="button" class="btn-primary" data-import>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9Zm0 0v6h6M8 13h8m-8 4h8"/></svg>
+          <span>Importar CSV</span>
+        </button>
+        <button type="button" class="btn-ghost" id="demo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-3m4 3V9m4 7V6"/></svg>
+          <span>Probar demo</span>
+        </button>
       </div>
       <div id="welcomeErrorSlot"></div>
       <details class="export-help">
