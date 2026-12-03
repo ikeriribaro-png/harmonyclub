@@ -1,7 +1,7 @@
 /* app.js — interfaz. Depende de ranks.js (window.Ranks). */
 (() => {
   'use strict';
-  const { TIERS, MUSCLES, LOWER, EX, MAX_REPS, lookup, exerciseProgress, loadHevy, analyse, summary, e1rm, scoreFromRatio, ratioFromScore, tierIndex, formatDate, exportSummary } = Ranks;
+  const { TIERS, MUSCLES, LOWER, EX, MAX_REPS, lookup, exerciseProgress, loadHevy, analyse, summary, e1rm, periodBounds, simulateMuscle, tierIndex, formatDate, exportSummary } = Ranks;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n1 = x => x.toFixed(1);
@@ -14,8 +14,8 @@
     }
   } catch (_) {}
   const overrides = () => state.demo ? state.demoOverrides : userOverrides;
-  const analysisOptions = () => ({ bodyweight: bodyweight(), sex: $('#sex').value, days: +$('#period').value, overrides: overrides() });
-  const state = { progressExercise: '', demoOverrides: Object.create(null), demo: false, rows: null, result: null, v: {}, selected: null, view: 'front', guide: {}, sim: {} };
+  const analysisOptions = () => ({ bodyweight: bodyweight(), sex: $('#sex').value, ...state.period, overrides: overrides() });
+  const state = { period: {}, dateBounds: null, progressExercise: '', demoOverrides: Object.create(null), demo: false, rows: null, result: null, v: {}, selected: null, view: 'front', guide: {}, sim: {} };
 
   /* ---------- Notificaciones Toast ---------- */
   function showToast(msg, type = 'info') {
@@ -285,15 +285,14 @@
 
   function muscleView(id) {
     const m = state.result.muscles[id]; if (!m) return null;
-    const ex = m.list.find(e => e.name === state.guide[id]) || m.top;
+    const ex = m.topExercises.find(e => e.name === state.guide[id]) || m.top;
     const sim = state.sim[id];
-    const w = sim ? sim.w : ex.best.w, reps = sim ? sim.reps : ex.best.reps;
-    const e1 = sim ? e1rm(ex.bw ? bodyweight() + w : w, reps) : ex.best.e1rm;
-    const score = scoreFromRatio(e1 / ex.scale), tier = tierIndex(score);
+    const w = sim ? sim.w : ex.latest.w, reps = sim ? sim.reps : ex.latest.reps;
+    const e1 = sim ? e1rm(ex.bw ? bodyweight() + w : w, reps) : ex.latest.e1rm;
+    const score = sim ? simulateMuscle(m, ex, e1) : m.score, tier = tierIndex(score);
     let next = null, frac = 1;
     if (tier < TIERS.length - 1) {
-      const target = ratioFromScore(TIERS[tier + 1].min) * ex.scale;
-      next = { tier: tier + 1, delta: Math.max(0, target - e1) };
+      next = { tier: tier + 1, delta: Math.max(0, TIERS[tier + 1].min - score) };
       frac = (score - TIERS[tier].min) / (TIERS[tier + 1].min - TIERS[tier].min);
     }
     return { id, m, ex, w, reps, e1, ratio: e1 / bodyweight(), score, tier, next, frac: Math.min(1, Math.max(0, frac)), simulated: !!sim };
@@ -499,7 +498,7 @@
     const strong = state.v[s.strongest.id], weak = state.v[s.weakest.id];
     callout($('#coTR'), TIERS[strong.tier].name.toUpperCase(), strong.tier, MUSCLES[strong.id], 'Más fuerte');
     callout($('#coBL'), TIERS[weak.tier].name.toUpperCase(), weak.tier, MUSCLES[weak.id], 'Punto débil');
-    const close = items.filter(v => v.next && v.id !== weak.id).sort((a, b) => a.next.delta / a.e1 - b.next.delta / b.e1)[0] || items[0];
+    const close = items.filter(v => v.next && v.id !== weak.id).sort((a, b) => a.next.delta - b.next.delta)[0] || items[0];
     callout($('#coBR'), TIERS[close.tier].name.toUpperCase(), close.tier, MUSCLES[close.id], 'Cerca de subir');
   }
 
@@ -522,7 +521,7 @@
       const v = state.v[id], c = v ? TIERS[v.tier].color : '';
       return `<button type="button" class="mbtn ${id === state.selected ? 'sel' : ''}" data-m="${id}" style="--c:${c}">
         ${v ? gem(TIERS[v.tier].id, 26, `breakdown:${id}`) : '<svg class="gem" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#2c3342"/></svg>'}
-        <span><b>${MUSCLES[id]}</b><small>${v ? `${TIERS[v.tier].name} · ${v.ratio.toFixed(2)}x` : 'Sin datos'}</small></span></button>`;
+        <span><b>${MUSCLES[id]}</b><small>${v ? `${TIERS[v.tier].name} · ${n1(v.score)} pts` : 'Sin datos'}</small></span></button>`;
     }).join('');
   }
 
@@ -546,21 +545,22 @@
     quality.textContent = ex.kind === 'manual' ? 'Estimación con la referencia elegida: ' + ex.reference + '.' :
       ex.kind === 'guessed' ? 'Clasificación automática: revisa el ejercicio si el resultado no encaja.' :
       'Estimación orientativa: las cargas no son equivalentes entre máquinas.';
-    $('#guideNote').textContent = labels[ex.kind] + ' · ' + ex.sets + (ex.sets === 1 ? ' serie válida' : ' series válidas') +
-      (ex.sets < 3 ? ' · Pocas series' : '');
+    $('#guideNote').textContent = labels[ex.kind];
+    $('#dRankExercises').innerHTML = v.m.topExercises.map(e =>
+      `<li><span>${esc(e.name)}</span><small>${e.sessions ? e.sessions + (e.sessions === 1 ? ' sesión' : ' sesiones') : 'Sin fecha'}</small></li>`).join('');
     $('#dTier').textContent = tierLabel(v.tier).replace(/^(\S+)/, s => s[0] + s.slice(1).toLowerCase());
-    $('#dNext').textContent = v.next ? `Faltan +${n1(v.next.delta)} kg e1RM para ${TIERS[v.next.tier].name}` : 'Rango máximo alcanzado';
+    $('#dNext').textContent = v.next ? `Faltan +${n1(v.next.delta)} puntos para ${TIERS[v.next.tier].name}` : 'Rango máximo alcanzado';
     $('#dBar').style.width = `${Math.round(v.frac * 100)}%`;
     $('#lblW').textContent = v.ex.bw ? 'Lastre añadido (kg)' : 'Carga levantada (kg)';
     $('#dNote').textContent = v.simulated
-      ? `Simulación. Tu mejor serie real: ${n1(v.ex.best.w)} kg × ${v.ex.best.reps}.`
-      : `Mejor serie real${v.ex.bw ? ' (lastre sobre tu peso corporal)' : ''}. Cambia los valores para simular.`;
+      ? `Simulación de la última marca: ${n1(v.ex.latest.w)} kg × ${v.ex.latest.reps} en el historial.`
+      : `Última marca del ejercicio${v.ex.bw ? ' (lastre sobre tu peso corporal)' : ''}. Puedes simularla sin cambiar el historial.`;
     $('#simReset').hidden = !v.simulated;
 
     if (fillInputs) {
       const sel = $('#dGuide');
-      sel.innerHTML = v.m.list.map(e => `<option value="${esc(e.name)}" ${e.name === v.ex.name ? 'selected' : ''}>${esc(e.name)}</option>`).join('');
-      sel.disabled = v.m.list.length < 2;
+      sel.innerHTML = v.m.topExercises.map(e => `<option value="${esc(e.name)}" ${e.name === v.ex.name ? 'selected' : ''}>${esc(e.name)}</option>`).join('');
+      sel.disabled = v.m.topExercises.length < 2;
       $('#simW').value = v.w; $('#simR').value = v.reps;
       setSimError('');
     }
@@ -587,6 +587,7 @@
     $('#phone').hidden = !has;
     // Leave the profile and filters available if a parsed CSV needs corrections.
     $('#results').hidden = !state.rows;
+    $('#rangePanel').hidden = !state.rows;
     // Move the existing fields instead of copying their values or listeners.
     const fields = $('#bodyFields');
     const fieldsSlot = state.rows ? $('#profileFields') : $('#welcomeFields');
@@ -594,7 +595,7 @@
     $('#welcome').hidden = has; $('#detail').hidden = !has; $('#breakdown').hidden = !has;
     // Show an unreadable CSV next to the import button, and filter errors by the profile.
     const error = $('#error');
-    const errorSlot = has || state.rows ? $('#profile') : $('#welcomeErrorSlot');
+    const errorSlot = state.rows ? $('#rangeErrorSlot') : $('#welcomeErrorSlot');
     if (error.parentElement !== errorSlot) errorSlot.append(error);
     const bw = bodyweight();
     $('#demoTag').hidden = !has || !state.demo;
@@ -617,10 +618,10 @@
     const coverage = $('#coverage');
     coverage.classList.toggle('low', o.count < 6);
     coverage.textContent = `${o.count} de ${o.total} grupos evaluados${o.count < 6 ? ' · Cobertura baja' : ''}`;
-    const approx = Object.values(state.v).filter(v => v && v.ex.kind !== 'standard').length;
+    const approx = Object.values(state.v).filter(v => v?.m.topExercises.some(e => e.kind !== 'standard')).length;
     if (approx) {
       $('#quality').hidden = false;
-      $('#quality').textContent = approx === 1 ? '1 guía con carga aproximada' : `${approx} guías con carga aproximada`;
+      $('#quality').textContent = approx === 1 ? '1 grupo incluye estimaciones de carga' : `${approx} grupos incluyen estimaciones de carga`;
     }
     const globalKey = 'global:' + TIERS[o.tier].id;
     if (pill.dataset.rankShine !== globalKey) {
@@ -674,7 +675,7 @@
     }
     for (const id of Object.keys(state.guide)) {
       const m = state.result.muscles[id];
-      if (!m || !m.list.some(e => e.name === state.guide[id])) delete state.guide[id];
+      if (!m || !m.topExercises.some(e => e.name === state.guide[id])) delete state.guide[id];
     }
     if (!state.selected || !state.result.muscles[state.selected]) {
       state.selected = Object.keys(MUSCLES).find(id => state.result.muscles[id]) || 'pecho';
@@ -698,6 +699,7 @@
     state.progressExercise = '';
     try { state.rows = loadHevy(text); } catch (e) { state.rows = null; state.result = null; renderAll(); showError(e.message); renderClassifier(); renderHistory(); return; }
     state.guide = {}; state.selected = null;
+    resetPeriod();
     recompute(false);
     renderClassifier();
     renderHistory();
@@ -732,6 +734,77 @@
     return out.join('\n');
   }
 
+  /* ---------- Periodo ---------- */
+  function inputDate(ts) {
+    if (!Number.isFinite(ts)) return '';
+    const d = new Date(ts);
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(v => String(v).padStart(2, '0')).join('-');
+  }
+
+  function rangeFeedback(text = '', error = false) {
+    const node = $(error ? '#rangeError' : '#rangeStatus');
+    node.textContent = text;
+    node.hidden = !text;
+  }
+
+  function resetPeriod() {
+    state.period = {};
+    state.dateBounds = periodBounds(state.rows);
+    $('#period').value = '0';
+    $('#period option[value="custom"]').disabled = state.dateBounds.first == null;
+    $('#rangeFields').hidden = true;
+    rangeFeedback();
+    rangeFeedback('', true);
+    for (const [id, value] of [['#rangeFrom', state.dateBounds.first], ['#rangeTo', state.dateBounds.last]]) {
+      const field = $(id);
+      field.min = inputDate(state.dateBounds.first);
+      field.max = inputDate(state.dateBounds.last);
+      field.value = inputDate(value);
+      field.removeAttribute('aria-invalid');
+    }
+  }
+
+  function applyPeriod(period) {
+    state.period = period;
+    recompute();
+    renderClassifier();
+  }
+
+  $('#period').addEventListener('change', e => {
+    if (!state.rows) return;
+    const custom = e.target.value === 'custom';
+    $('#rangeFields').hidden = !custom;
+    rangeFeedback('', true);
+    if (custom) {
+      rangeFeedback('Elige las dos fechas y pulsa Aplicar fechas.');
+      return;
+    }
+    rangeFeedback();
+    applyPeriod({ days: Number(e.target.value) });
+  });
+
+  $('#rangeFields').addEventListener('submit', event => {
+    event.preventDefault();
+    const from = $('#rangeFrom'), to = $('#rangeTo');
+    if (!state.rows || !from.value || !to.value) return;
+    if (from.value > to.value) {
+      to.setAttribute('aria-invalid', 'true');
+      rangeFeedback('La fecha final debe ser igual o posterior a la inicial.', true);
+      to.focus();
+      return;
+    }
+    to.removeAttribute('aria-invalid');
+    rangeFeedback('', true);
+    const dateLabel = value => value.split('-').reverse().join('/');
+    rangeFeedback(`Del ${dateLabel(from.value)} al ${dateLabel(to.value)}.`);
+    applyPeriod({ from: from.value, to: to.value });
+  });
+
+  $('#rangeFields').addEventListener('input', () => {
+    $('#rangeTo').removeAttribute('aria-invalid');
+    rangeFeedback('', true);
+  });
+
   /* ---------- Eventos ---------- */
   async function readFile(f) { if (f) useCSV(await f.text()); }
   $('#file').addEventListener('change', async e => { await readFile(e.target.files[0]); e.target.value = ''; });
@@ -749,7 +822,7 @@
   addEventListener('drop', e => { e.preventDefault(); depth = 0; veil.classList.remove('on'); readFile(e.dataTransfer.files[0]); });
 
   $('#bw').addEventListener('input', () => { state.rows ? recompute() : validateWeight(); });
-  ['#period', '#sex'].forEach(s => $(s).addEventListener('input', () => { if (state.rows) recompute(); }));
+  $('#sex').addEventListener('input', () => { if (state.rows) recompute(); });
 
   document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
     if (state.view === b.dataset.view) return;
