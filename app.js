@@ -225,10 +225,19 @@
     const half = `<path class="figure-shell" d="${SILHOUETTE}"/>` +
       zones.map(([id, d]) => `<path class="m" data-m="${id}" d="${d}"/>`).join('') +
       `<g class="figure-etch" aria-hidden="true">${[...JOINTS, ...(back ? BACK_LINES : FRONT_LINES)].map(d => `<path d="${d}"/>`).join('')}</g>`;
+    const plates = zones.map(([,d]) => `<path d="${d}"/>`).join('');
     return `
       <defs>
         <linearGradient id="shellTint" x2="0.35" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#394967"/><stop offset=".46" stop-color="#26334b"/><stop offset="1" stop-color="#1b253a"/></linearGradient>
         <linearGradient id="headTint" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#667d9f"/><stop offset=".5" stop-color="#3b4e6d"/><stop offset="1" stop-color="#222d45"/></linearGradient>
+        <clipPath id="scanRemaining"><rect class="scan-travel" width="240" height="480"/></clipPath>
+        <linearGradient id="scanLight">
+          <stop offset="0" stop-color="#6ce8ff" stop-opacity="0"/>
+          <stop offset=".18" stop-color="#63d9ff" stop-opacity=".65"/>
+          <stop offset=".5" stop-color="#ebfcff"/>
+          <stop offset=".82" stop-color="#63d9ff" stop-opacity=".65"/>
+          <stop offset="1" stop-color="#6ce8ff" stop-opacity="0"/>
+        </linearGradient>
         <pattern id="plateGrain" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 4 0" stroke="#f1f7ff" stroke-opacity=".13" stroke-width=".6"/></pattern>
       </defs>
       <g class="body-radar" aria-hidden="true">
@@ -240,8 +249,17 @@
       <g>${half}</g><g transform="translate(240 0) scale(-1 1)">${half}</g>
       <path class="figure-head" d="${HEAD}"/>
       <path class="figure-etch figure-face" d="${back ? 'M108 27 Q120 36 132 27 M113 46 Q120 50 127 46' : 'M106 24 Q120 16 134 24 M107 35 Q110 43 116 46 M124 46 Q130 43 133 35'}"/>
-      <g class="figure-grain" pointer-events="none" aria-hidden="true">${zones.map(([,d]) => `<path d="${d}"/>`).join('')}</g>
-      <g class="figure-grain" transform="translate(240 0) scale(-1 1)" pointer-events="none" aria-hidden="true">${zones.map(([,d]) => `<path d="${d}"/>`).join('')}</g>`;
+      <g class="figure-grain" pointer-events="none" aria-hidden="true">${plates}</g>
+      <g class="figure-grain" transform="translate(240 0) scale(-1 1)" pointer-events="none" aria-hidden="true">${plates}</g>
+      <g class="scan-effects" aria-hidden="true" pointer-events="none">
+        <g class="scan-neutral" clip-path="url(#scanRemaining)">
+          <g>${plates}</g><g transform="translate(240 0) scale(-1 1)">${plates}</g>
+        </g>
+        <g class="scan-travel">
+          <rect class="scan-halo" x="9" y="-10" width="222" height="20" rx="5"/>
+          <rect class="scan-beam" x="7" y="-1" width="226" height="2" rx="1"/>
+        </g>
+      </g>`;
   }
 
   /* ---------- Vistas derivadas (ejercicio guía + simulación) ---------- */
@@ -276,7 +294,29 @@
       `<li class="${i === cur ? 'cur' : ''}" style="--c:${t.color}">${gem(t.id, 28)}<span>${t.name}</span></li>`).join('');
   }
 
+  let scanFallback = 0;
+  function endScan() {
+    clearTimeout(scanFallback);
+    $('#body').classList.remove('scanning');
+  }
+
+  function scanMuscleMap() {
+    if (!state.result || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const map = $('#body');
+    const beam = map.querySelector('.scan-effects > .scan-travel');
+    if (!beam) return;
+    const { top, bottom } = map.getBoundingClientRect();
+    const available = window.visualViewport?.height || window.innerHeight;
+    if (top < 68 || bottom > available + 120) {
+      map.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+    beam.addEventListener('animationend', endScan, { once: true });
+    map.classList.add('scanning');
+    scanFallback = setTimeout(endScan, 1500);
+  }
+
   function renderBody() {
+    endScan();
     const svg = $('#body');
     svg.innerHTML = bodySVG(state.view);
     const keyboardTargets = new Set();
@@ -473,6 +513,7 @@
     recompute();
     renderClassifier();
     renderHistory();
+    scanMuscleMap();
     if (!demo && state.result) saveHistory(text).then(renderHistory).catch(() => {});
     showToast((demo ? 'Demo: ' : 'CSV importado: ') + (state.result ? state.result.exercises.length + ' ejercicios, ' + state.result.sets + ' series' : 'sin datos'), state.result ? 'success' : 'error');
   }
