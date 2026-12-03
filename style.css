@@ -357,6 +357,8 @@ body:has(.layout.empty) .bar-right { display: none; }
   background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--c) 26%, transparent) 48%, #ffffff26 52%, transparent 68%);
   transform: translateX(-105%);
 }
+.rank-map-effect { pointer-events: none; }
+.rank-map-reflection { opacity: 0; transform: translateX(0); }
 .rank-map-glow {
   fill: none; stroke-width: 3.4; stroke-linejoin: round; pointer-events: none;
   filter: blur(1.9px); opacity: 0;
@@ -365,7 +367,8 @@ body:has(.layout.empty) .bar-right { display: none; }
   .rank-spark .rank-halo { animation: rank-halo 1.15s ease-out both; }
   .rank-spark .rank-reflection { animation: rank-reflection 1.15s cubic-bezier(.22,.62,.34,1) both; }
   .pill-global.on.rank-spark::before { animation: rank-label-sheen 1.25s ease-out both; }
-  .rank-map-glow { animation: rank-map-pulse .9s ease-out both; }
+  .rank-map-glow { animation: rank-map-pulse 1.15s ease-out both; }
+  .rank-map-reflection { animation: rank-muscle-sheen 1.15s linear both; }
 }
 @keyframes rank-halo { 0%, 100% { opacity: 0; } 29% { opacity: .8; } 58% { opacity: .27; } }
 @keyframes rank-reflection {
@@ -380,3 +383,10 @@ body:has(.layout.empty) .bar-right { display: none; }
   100% { opacity: 0; transform: translateX(105%); }
 }
 @keyframes rank-map-pulse { 0%, 100% { opacity: 0; } 36% { opacity: .92; } }
+
+@keyframes rank-muscle-sheen {
+  0% { opacity: 0; transform: translateX(0); }
+  21% { opacity: .9; }
+  76% { opacity: .92; }
+  100% { opacity: 0; transform: translateX(378px); }
+}

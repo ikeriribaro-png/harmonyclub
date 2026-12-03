@@ -353,23 +353,47 @@
     if (current && ladder.scrollWidth > ladder.clientWidth) {
       ladder.scrollLeft += current.getBoundingClientRect().left - ladder.getBoundingClientRect().left - (ladder.clientWidth - current.offsetWidth) / 2;
     }
-    if (pulseMap) {
-      const map = $('#body'), svg = 'http://www.w3.org/2000/svg';
-      const glow = document.createElementNS(svg, 'g');
-      glow.classList.add('rank-map-glow');
-      glow.setAttribute('aria-hidden', 'true');
-      map.querySelectorAll('.m.rated').forEach(zone => {
-        const path = document.createElementNS(svg, 'path');
-        path.setAttribute('d', zone.getAttribute('d'));
-        const transform = zone.parentElement.getAttribute('transform');
-        if (transform) path.setAttribute('transform', transform);
-        path.setAttribute('stroke', TIERS[state.v[zone.dataset.m].tier].color);
-        glow.append(path);
-      });
-      map.append(glow);
-      glow.addEventListener('animationend', () => glow.remove(), { once: true });
-    }
+    if (pulseMap) shineMuscleMap();
     watchRankMedals();
+  }
+
+  function shineMuscleMap() {
+    if (!state.result || rankMotion.matches) return;
+    const map = $('#body'), svg = 'http://www.w3.org/2000/svg';
+    if (map.classList.contains('scanning')) return;
+    const zones = [...map.querySelectorAll('.m.rated')];
+    if (!zones.length) return;
+    map.querySelector('.rank-map-effect')?.remove();
+
+    const shape = zone => {
+      const d = zone.getAttribute('d');
+      const transform = zone.parentElement.getAttribute('transform');
+      return `d="${d}"${transform ? ` transform="${transform}"` : ''}`;
+    };
+    const effect = document.createElementNS(svg, 'g');
+    effect.classList.add('rank-map-effect');
+    effect.setAttribute('aria-hidden', 'true');
+    effect.innerHTML = `
+      <defs>
+        <clipPath id="rank-muscle-clip" clipPathUnits="userSpaceOnUse">
+          ${zones.map(zone => `<path ${shape(zone)}/>`).join('')}
+        </clipPath>
+        <linearGradient id="rank-muscle-light" x1="0%" y1="0%" x2="100%" y2="10%">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".31" stop-color="#fff" stop-opacity=".14"/>
+          <stop offset=".53" stop-color="#fff" stop-opacity=".82"/>
+          <stop offset=".71" stop-color="#fff" stop-opacity=".24"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <g class="rank-map-glow">
+        ${zones.map(zone => `<path ${shape(zone)} stroke="${TIERS[state.v[zone.dataset.m].tier].color}"/>`).join('')}
+      </g>
+      <g clip-path="url(#rank-muscle-clip)">
+        <rect class="rank-map-reflection" x="-112" y="0" width="92" height="480" fill="url(#rank-muscle-light)"/>
+      </g>`;
+    effect.querySelector('.rank-map-reflection').addEventListener('animationend', () => effect.remove(), { once: true });
+    map.append(effect);
   }
 
   let scanFrame = 0;
@@ -723,9 +747,11 @@
   ['#period', '#sex'].forEach(s => $(s).addEventListener('input', () => { if (state.rows) recompute(); }));
 
   document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
+    if (state.view === b.dataset.view) return;
     state.view = b.dataset.view;
     document.querySelectorAll('.toggle button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     renderBody();
+    if (rankReady) shineMuscleMap();
   }));
 
   const compact = matchMedia('(max-width: 760px)');
