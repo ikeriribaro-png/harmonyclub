@@ -22,6 +22,34 @@ body {
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
+/* Una superficie de mena compacta, solo en la bienvenida. */
+.ore-field { display: none; }
+body:has(.layout.empty) { position: relative; }
+body:has(.layout.empty) .ore-field {
+  display: block; position: absolute; inset: 52px 0 0; overflow: hidden; pointer-events: none;
+  background:
+    linear-gradient(180deg, #04060828 0%, #04060922 65%, #0406084f 100%),
+    #0d1117 url("mena.webp?v=compact-ore-1") center / cover no-repeat;
+}
+/* La capa de luz tiene el mismo encuadre que la roca; la roca no se mueve. */
+.ore-luster {
+  position: absolute; inset: 0; pointer-events: none; opacity: .46;
+  background: url("mena-luz.webp?v=ore-light-2") center / cover no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ore-luster { animation: ore-light-pulse 4.8s ease-in-out infinite; }
+}
+@keyframes ore-light-pulse {
+  0%, 100% { opacity: .22; }
+  21% { opacity: 1; }
+  39% { opacity: .75; }
+  54% { opacity: .96; }
+  84% { opacity: .22; }
+}
+.layout.empty, body:has(.layout.empty) footer { position: relative; }
+.layout.empty .welcome { box-shadow: 0 16px 48px #000b; }
+body:has(.layout.empty) footer p { color: #c4cbd7; text-shadow: 0 1px 5px #000, 0 0 8px #000; }
+
 /* ---------- Scrollbar ---------- */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -349,7 +377,7 @@ body:has(.layout.empty) .bar-right { display: none; }
 
 /* Reflejo de las insignias. Se activa al entrar en pantalla tras el escaneo. */
 .rank-polished { overflow: visible; }
-.rank-halo { fill: none; stroke: var(--shine); stroke-width: 3.2; filter: blur(1.7px); opacity: 0; pointer-events: none; }
+.rank-halo { fill: none; stroke: var(--shine); stroke-width: 3.2; filter: blur(1.7px); opacity: .20; pointer-events: none; }
 .rank-reflection { opacity: 0; transform: translateX(-14px); pointer-events: none; }
 .pill-global.on { position: relative; isolation: isolate; overflow: hidden; }
 .pill-global.on::before {
@@ -360,17 +388,21 @@ body:has(.layout.empty) .bar-right { display: none; }
 .rank-map-effect { pointer-events: none; }
 .rank-map-reflection { opacity: 0; transform: translateX(0); }
 .rank-map-glow {
-  fill: none; stroke-width: 3.4; stroke-linejoin: round; pointer-events: none;
-  filter: blur(1.9px); opacity: 0;
+  fill-opacity: .22; stroke-width: 3.4; stroke-linejoin: round; pointer-events: none;
+  filter: blur(1.9px); opacity: .42;
 }
 @media (prefers-reduced-motion: no-preference) {
   .rank-spark .rank-halo { animation: rank-halo 1.15s ease-out both; }
   .rank-spark .rank-reflection { animation: rank-reflection 1.15s cubic-bezier(.22,.62,.34,1) both; }
   .pill-global.on.rank-spark::before { animation: rank-label-sheen 1.25s ease-out both; }
-  .rank-map-glow { animation: rank-map-pulse 1.15s ease-out both; }
-  .rank-map-reflection { animation: rank-muscle-sheen 1.15s linear both; }
+  .rank-map-glow { animation: rank-map-breathe 2.8s ease-in-out infinite alternate; }
+  .rank-map-reflection { animation: rank-muscle-loop 3.6s linear infinite; }
+  #body.rank-glow-paused .rank-map-glow,
+  #body.rank-glow-paused .rank-map-reflection,
+  body:has(.detail-sheet[open]) #body .rank-map-glow,
+  body:has(.detail-sheet[open]) #body .rank-map-reflection { animation-play-state: paused; }
 }
-@keyframes rank-halo { 0%, 100% { opacity: 0; } 29% { opacity: .8; } 58% { opacity: .27; } }
+@keyframes rank-halo { 0%, 100% { opacity: .20; } 29% { opacity: .8; } 58% { opacity: .34; } }
 @keyframes rank-reflection {
   0% { opacity: 0; transform: translateX(-14px); }
   23% { opacity: .88; }
@@ -382,11 +414,13 @@ body:has(.layout.empty) .bar-right { display: none; }
   25%, 62% { opacity: 1; }
   100% { opacity: 0; transform: translateX(105%); }
 }
-@keyframes rank-map-pulse { 0%, 100% { opacity: 0; } 36% { opacity: .92; } }
-
-@keyframes rank-muscle-sheen {
+@keyframes rank-map-breathe { from { opacity: .42; } to { opacity: .73; } }
+@keyframes rank-muscle-loop {
   0% { opacity: 0; transform: translateX(0); }
-  21% { opacity: .9; }
-  76% { opacity: .92; }
-  100% { opacity: 0; transform: translateX(378px); }
+  9% { opacity: .76; }
+  32% { opacity: .8; }
+  44%, 100% { opacity: 0; transform: translateX(378px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #body .m.rated:not(.sel, :focus-visible) { stroke: color-mix(in srgb, var(--muscle) 65%, #26344b); stroke-width: 1.55; }
 }
