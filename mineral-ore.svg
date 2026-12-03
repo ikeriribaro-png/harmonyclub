@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <!-- Original pixel artwork, a small vein breaking through a dark rock face. -->
+  <defs>
+    <g id="rock">
+      <path d="M2 45h7v-4h10v-5h10v2h16v-3h10v3h9v3h7v4h3v3h-8v2H10v-2H2Z" fill="#141820"/>
+      <path d="M8 44h7v-3h10v-4h10v3h15v-3h10v4h8v4h3v2H8Z" fill="#212936"/>
+      <path d="M11 45h10v-2h10v3h7v2H11Zm31 0h8v-3h11v2h5v3H42Z" fill="#2a3544"/>
+      <path d="M1 49h17v2H1Zm20 0h43v2H21Zm48 0h5v2h-5Z" fill="#07090e" opacity=".8"/>
+    </g>
+  </defs>
+  <symbol id="blue" viewBox="0 0 74 51">
+    <use href="#rock"/>
+    <path d="M14 43v-9h3v-6h5v-3h5v6h3v11ZM25 42V27h4V17h4V8h4V3h5v6h5v9h4v11h4v13ZM48 43V31h4v-6h4v-3h5v6h4v11l-4 4Z" fill="#15364f"/>
+    <path d="M17 39v-7h4v-4h4v10Zm13-1V25h4V15h4V7h3v9h4v11h4v11Zm24 2v-9h4v-6h3v7h2v7Z" fill="#28658c"/>
+    <path d="M33 35V23h4v-9h3v12h4v9Zm-13 3v-6h4v6Zm37-1v-5h3v5Z" fill="#3698bd"/>
+    <path d="M38 10h3v9h-3Zm-1 16h3v6h-3ZM22 32h3v3h-3Zm35-3h3v3h-3Z" fill="#8ad9ef"/>
+    <path d="M29 40h8v2h-8Zm15 -2h5v3h-5Z" fill="#53b9d7" opacity=".55"/>
+    <path d="M10 37h3v2h-3Zm56-12h2v2h-2ZM46 5h2v2h-2Z" fill="#4a8ba9" opacity=".60"/>
+  </symbol>
+  <symbol id="teal" viewBox="0 0 74 51">
+    <use href="#rock"/>
+    <path d="M13 44v-8h4v-7h5v-3h5v5h5v12Zm17-1V29h4V19h4v-6h4V7h5v5h4v10h4v19Zm19-1V31h5v-4h5v-4h4v7h4v9l-5 4Z" fill="#17423f"/>
+    <path d="M17 40v-7h5v-4h4v9Zm18 0V28h4V18h4v-7h3v11h4v15Zm21 0v-8h4v-6h3v10Z" fill="#237e70"/>
+    <path d="M39 37v-9h4v-9h3v14l-2 4Zm-18 1v-6h4v6Zm38-3v-4h3v4Z" fill="#4fb8a0"/>
+    <path d="M43 14h3v6h-3Zm-1 14h2v5h-2ZM24 31h2v3h-2Zm37-2h2v3h-2Z" fill="#9be5ca"/>
+    <path d="M12 27h3v2h-3Zm44-13h2v2h-2Z" fill="#4fa792" opacity=".48"/>
+  </symbol>
+  <symbol id="amber" viewBox="0 0 74 51">
+    <use href="#rock"/>
+    <path d="M15 43v-9h5v-5h5v5h4v8Zm13 0V27h5v-9h5v-6h4v5h5v11h4v12Zm21 0V32h5v-7h5v6h5v10Z" fill="#4c3426"/>
+    <path d="M18 40v-6h5v-3h3v7Zm15 0V27h5v-9h4v10h4v10Zm22-1v-8h4v7Z" fill="#86603d"/>
+    <path d="M38 32v-8h3v8Zm-15 2h3v3h-3Zm33-4h3v3h-3Z" fill="#ca9b69"/>
+  </symbol>
+</svg>

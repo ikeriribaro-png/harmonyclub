@@ -346,7 +346,11 @@
     else if (!$('#body').classList.contains('scanning')) { enableRankShine(); watchRankMedals(); }
   });
 
-  function enableRankShine(pulseMap = false) {
+  const mapGlowObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
+    entry.target.classList.toggle('rank-glow-paused', !entry.isIntersecting || entry.intersectionRatio < .08);
+  }, { threshold: .08 }) : null;
+
+  function enableRankShine(pulseMap = true) {
     if (!state.result || rankMotion.matches || rankReady) return;
     rankReady = true;
     const ladder = $('#gems'), current = ladder.querySelector('.cur');
@@ -387,13 +391,13 @@
         </linearGradient>
       </defs>
       <g class="rank-map-glow">
-        ${zones.map(zone => `<path ${shape(zone)} stroke="${TIERS[state.v[zone.dataset.m].tier].color}"/>`).join('')}
+        ${zones.map(zone => `<path ${shape(zone)} stroke="${TIERS[state.v[zone.dataset.m].tier].color}" fill="${TIERS[state.v[zone.dataset.m].tier].color}"/>`).join('')}
       </g>
       <g clip-path="url(#rank-muscle-clip)">
         <rect class="rank-map-reflection" x="-112" y="0" width="92" height="480" fill="url(#rank-muscle-light)"/>
       </g>`;
-    effect.querySelector('.rank-map-reflection').addEventListener('animationend', () => effect.remove(), { once: true });
     map.append(effect);
+    mapGlowObserver?.observe(map);
   }
 
   let scanFrame = 0;
@@ -474,6 +478,7 @@
       t.textContent = v ? `${MUSCLES[id]}: ${TIERS[v.tier].name}` : `${MUSCLES[id]}: sin datos`;
       el.appendChild(t);
     });
+    if (rankReady) shineMuscleMap();
   }
 
   function callout(el, title, tierIdx, sub, cap) {
