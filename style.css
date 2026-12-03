@@ -22,34 +22,18 @@ body {
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
-/* Fondo oscuro con pequeños afloramientos de cristal, solo en la bienvenida. */
+/* Una superficie de mena compacta, solo en la bienvenida. */
 .ore-field { display: none; }
 body:has(.layout.empty) { position: relative; }
 body:has(.layout.empty) .ore-field {
   display: block; position: absolute; inset: 52px 0 0; overflow: hidden; pointer-events: none;
-  background: radial-gradient(ellipse at 52% 93%, #111723 0%, #08090d 52%, #050507 86%);
+  background:
+    linear-gradient(180deg, #04060828 0%, #04060922 65%, #0406084f 100%),
+    #0d1117 url("mena.webp?v=compact-ore-1") center / cover no-repeat;
 }
 .layout.empty, body:has(.layout.empty) footer { position: relative; }
 .layout.empty .welcome { box-shadow: 0 16px 48px #000b; }
-body:has(.layout.empty) footer p { color: #b6bdcc; text-shadow: 0 1px 5px #000; }
-.ore-vein { position: absolute; height: auto; width: clamp(54px, 11vw, 122px); opacity: var(--ore-opacity, .78); }
-.ore-vein-a { top: 14%; left: max(-24px, 50% - 480px); --ore-opacity: .60; --ore-delay: 80ms; }
-.ore-vein-b { top: 34%; right: max(-22px, 50% - 465px); --ore-opacity: .62; --ore-delay: 140ms; }
-.ore-vein-c { bottom: 3%; left: max(7%, 50% - 340px); --ore-delay: 110ms; }
-.ore-vein-d { bottom: 4%; right: max(9%, 50% - 320px); width: clamp(74px, 12vw, 140px); --ore-delay: 40ms; }
-.ore-vein-e { bottom: 1%; left: 52%; width: clamp(39px, 6vw, 68px); --ore-opacity: .50; --ore-delay: 220ms; }
-.ore-vein-f { top: 66%; left: max(0%, 50% - 540px); width: clamp(40px, 7vw, 78px); --ore-opacity: .40; --ore-delay: 120ms; }
-@media (min-width: 700px) {
-  .ore-vein-a { top: 10%; }
-  .ore-vein-b { top: 24%; }
-  .ore-vein-c { bottom: 10%; }
-  .ore-vein-d { bottom: 18%; }
-  .ore-vein-e { bottom: 6%; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ore-vein { animation: ore-emerge .7s cubic-bezier(.15,.55,.3,1) var(--ore-delay, 0ms) both; }
-}
-@keyframes ore-emerge { from { opacity: 0; transform: translateY(9px); } to { opacity: var(--ore-opacity, .78); transform: translateY(0); } }
+body:has(.layout.empty) footer p { color: #c4cbd7; text-shadow: 0 1px 5px #000, 0 0 8px #000; }
 
 /* ---------- Scrollbar ---------- */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
