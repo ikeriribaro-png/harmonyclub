@@ -39,3 +39,35 @@ test('evolución por ejercicio: una marca por fecha, sin mezclar máquinas', () 
   assert.deepEqual(exerciseProgress(rows, bench, settings).map(p => p.e1rm), [80,85,90]);
   assert.deepEqual(exerciseProgress(rows, bench, { ...settings, days: 15 }).map(p => p.e1rm), [90]);
 });
+
+test('los nombres oficiales en español usan el mismo criterio que en inglés', () => {
+  for (const [es, en] of [
+    ['Press de Banca (Barra)', bench],
+    ['  JALON   AL PECHO (CABLE)  ', 'Lat Pulldown (Cable)'],
+    ['Mariposa (Pec Deck)', pec],
+    ['Curl de Pierna Sentado', 'Seated Leg Curl (Machine)'],
+    ['Elevación Lateral (Cable)', 'Lateral Raise (Cable)'],
+    ['Dominada Supina (Con Peso Añadido)', 'Chin Up (Weighted)'],
+    ['Remo Sentado (Máquina)', 'Seated Row (Machine)'],
+  ]) assert.deepEqual(lookup(es), lookup(en), es);
+});
+
+test('las traducciones comparten evolución sin mezclar máquinas con barra', () => {
+  const name = 'Press de Banca (Barra)';
+  const rows = data(`${name},55,1,2026-03-01,normal\n${bench},60,1,2026-03-03,normal\nPress de Pecho (Máquina),90,1,2026-03-05,normal`);
+  assert.equal(analyse(rows, settings).exercises.length, 2);
+  assert.deepEqual(exerciseProgress(rows, name, settings).map(p => p.e1rm), [55,60]);
+  assert.equal(lookup(name, { [name]: { muscle:'triceps' } }).kind, 'unrated');
+  assert.deepEqual(exerciseProgress(rows, bench, { ...settings, overrides: { [name]: { muscle:'triceps' } } }).map(p => p.e1rm), [60]);
+});
+
+test('las traducciones no cambian el ejercicio guía ni el resultado según el idioma', () => {
+  const en = data(`${bench},80,5,2026-03-01,normal\nIncline Bench Press (Barbell),92,4,2026-03-01,normal`);
+  const es = data('Press de Banca (Barra),80,5,2026-03-01,normal\nPress de Banca Inclinado (Barra),92,4,2026-03-01,normal');
+  for (const sex of ['m','f']) {
+    const a=analyse(en, {...settings,sex}), b=analyse(es,{...settings,sex});
+    assert.equal(a.muscles.pecho.top.reference, b.muscles.pecho.top.reference);
+    assert.deepEqual(a.overall,b.overall);
+    assert.equal(b.muscles.pecho.top.name, 'Press de Banca (Barra)');
+  }
+});

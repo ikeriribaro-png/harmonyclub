@@ -19,6 +19,8 @@ Para probarlo en local basta con abrir `index.html` en el navegador.
 
 En Hevy: **Perfil → Ajustes → Exportar datos → Exportar entrenamientos**. El archivo se llama `hevy_workouts.csv` y necesita, como mínimo, las columnas `exercise_title`, `weight_kg` y `reps`. Si también trae `start_time` y `set_type`, se usan para filtrar por periodo y descartar series de calentamiento. Las fechas en español (`19 nov 2026, 14:34`) o en inglés funcionan igual.
 
+Se reconocen los nombres en español e inglés de los ejercicios compatibles. Las variantes equivalentes comparten criterio de puntuación y gráfica; no se mezclan ejercicios de equipos distintos. Si queda alguno sin reconocer, puedes corregirlo en «Clasificar ejercicios».
+
 ## Cómo se calcula
 
 1. Se descartan las series de calentamiento y las que no tienen de 1 a 12 repeticiones.

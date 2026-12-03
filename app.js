@@ -48,8 +48,13 @@
     const el = document.querySelector('#historyList'); if (!el) return;
     const histSec = document.querySelector('#history');
     let hist = []; try { hist = JSON.parse(localStorage.getItem('ranks-history') || '[]'); } catch(_) {}
-    if (state.demo || !hist.length) { if (histSec) histSec.hidden = true; return; }
-    if (histSec) histSec.hidden = false;
+    const disclosure = $('#welcomeHistory');
+    const hasHistory = !state.demo && hist.length > 0;
+    disclosure.hidden = !!state.rows || !hasHistory;
+    histSec.hidden = !hasHistory;
+    if (!hasHistory) return;
+    const slot = state.rows ? $('#results') : disclosure;
+    if (histSec.parentElement !== slot) slot.append(histSec);
     el.innerHTML = hist.slice().reverse().slice(0, 10).map(h => {
       const d = Ranks.formatDate ? Ranks.formatDate(h.date) : new Date(h.date).toLocaleDateString();
       return '<div class="history-item"><span class="date">' + esc(d) + '</span><span class="rank" style="color:' + (TIERS.find(t=>t.name===(h.globalTier === 'Top 1%' ? 'Élite' : h.globalTier))||TIERS[0]).color + '">' + esc(h.globalTier === 'Top 1%' ? 'Élite' : h.globalTier) + ' · ' + h.global + '</span><span>Sim: ' + (h.symmetry != null ? h.symmetry + '%' : '–') + '</span></div>';
@@ -155,12 +160,25 @@
     top1: 'M12 1.8a10.2 10.2 0 1 0 0 20.4 10.2 10.2 0 0 0 0-20.4Z',
   };
   const STAR = 'M12 6.6l1.6 3.8 3.8 1.6-3.8 1.6L12 17.4l-1.6-3.8L6.6 12l3.8-1.6Z';
-  const gem = (tierId, size = 28) => {
+  let gemSerial = 0;
+  const gem = (tierId, size = 28, shineKey = '') => {
     const t = TIERS.find(x => x.id === tierId) || TIERS[0];
-    return `<svg class="gem" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="${SHAPES[t.id]}" fill="${t.color}" stroke="rgba(255,255,255,.6)" stroke-width="1" stroke-linejoin="round"/>
-      <path d="${SHAPES[t.id]}" fill="#000" opacity=".16" transform="translate(0 7) scale(1 .42) translate(0 -2)" style="clip-path:inset(0)"/>
-      ${t.id === 'maestro' ? '' : `<path d="${STAR}" fill="#fff" opacity=".92"/>`}</svg>`;
+    const shape = SHAPES[t.id];
+    const id = shineKey ? 'rank-gem-' + ++gemSerial : '';
+    return `<svg class="gem${shineKey ? ' rank-polished' : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"${shineKey ? ` data-rank-shine="${shineKey}:${tierId}" style="--shine:${t.color}"` : ''}>
+      ${shineKey ? `<defs>
+        <clipPath id="${id}-shape"><path d="${shape}"/></clipPath>
+        <linearGradient id="${id}-light" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".42" stop-color="#fff" stop-opacity=".22"/>
+          <stop offset=".56" stop-color="#fff" stop-opacity=".88"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+      </defs><path class="rank-halo" d="${shape}"/>` : ''}
+      <path d="${shape}" fill="${t.color}" stroke="rgba(255,255,255,.6)" stroke-width="1" stroke-linejoin="round"/>
+      <path d="${shape}" fill="#000" opacity=".16" transform="translate(0 7) scale(1 .42) translate(0 -2)" style="clip-path:inset(0)"/>
+      ${t.id === 'maestro' ? '' : `<path d="${STAR}" fill="#fff" opacity=".92"/>`}
+      ${shineKey ? `<g clip-path="url(#${id}-shape)"><rect class="rank-reflection" x="0" y="0" width="12" height="24" fill="url(#${id}-light)"/></g>` : ''}</svg>`;
   };
   const tierLabel = i => TIERS[i].name.toUpperCase();
 
@@ -230,7 +248,7 @@
       <defs>
         <linearGradient id="shellTint" x2="0.35" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#394967"/><stop offset=".46" stop-color="#26334b"/><stop offset="1" stop-color="#1b253a"/></linearGradient>
         <linearGradient id="headTint" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#667d9f"/><stop offset=".5" stop-color="#3b4e6d"/><stop offset="1" stop-color="#222d45"/></linearGradient>
-        <clipPath id="scanRemaining"><rect class="scan-travel" width="240" height="480"/></clipPath>
+        <clipPath id="scanRemaining" clipPathUnits="userSpaceOnUse"><rect class="scan-mask" x="0" y="0" width="240" height="480"/></clipPath>
         <linearGradient id="scanLight">
           <stop offset="0" stop-color="#6ce8ff" stop-opacity="0"/>
           <stop offset=".18" stop-color="#63d9ff" stop-opacity=".65"/>
@@ -255,7 +273,7 @@
         <g class="scan-neutral" clip-path="url(#scanRemaining)">
           <g>${plates}</g><g transform="translate(240 0) scale(-1 1)">${plates}</g>
         </g>
-        <g class="scan-travel">
+        <g class="scan-sweep">
           <rect class="scan-halo" x="9" y="-10" width="222" height="20" rx="5"/>
           <rect class="scan-beam" x="7" y="-1" width="226" height="2" rx="1"/>
         </g>
@@ -291,28 +309,150 @@
   function renderGems() {
     const cur = state.result ? state.sum.overall.tier : -1;
     $('#gems').innerHTML = TIERS.map((t, i) =>
-      `<li class="${i === cur ? 'cur' : ''}" style="--c:${t.color}">${gem(t.id, 28)}<span>${t.name}</span></li>`).join('');
+      `<li class="${i === cur ? 'cur' : ''}" style="--c:${t.color}">${gem(t.id, 28, i === cur ? 'ladder' : '')}<span>${t.name}</span></li>`).join('');
   }
 
-  let scanFallback = 0;
-  function endScan() {
-    clearTimeout(scanFallback);
-    $('#body').classList.remove('scanning');
+  /* A medal shines once when it comes into view, not on every keystroke. */
+  const rankMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const rankSeen = new Set();
+  let rankReady = false, rankFrame = 0;
+  const rankObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting || entry.intersectionRatio < .6 || !rankReady || rankMotion.matches || !entry.target.isConnected) continue;
+      const el = entry.target;
+      rankObserver.unobserve(el);
+      if (!rankSeen.has(el.dataset.rankShine)) {
+        rankSeen.add(el.dataset.rankShine);
+        el.classList.add('rank-spark');
+      }
+    }
+  }, { threshold: .6, rootMargin: '-58px 0px 0px 0px' }) : null;
+
+  function watchRankMedals() {
+    rankObserver?.disconnect();
+    cancelAnimationFrame(rankFrame);
+    if (!rankReady || !state.result || rankMotion.matches) return;
+    rankFrame = requestAnimationFrame(() => {
+      document.querySelectorAll('[data-rank-shine]').forEach(el => {
+        if (rankSeen.has(el.dataset.rankShine)) return;
+        if (rankObserver) rankObserver.observe(el);
+        else { rankSeen.add(el.dataset.rankShine); el.classList.add('rank-spark'); }
+      });
+    });
+  }
+
+  rankMotion.addEventListener('change', () => {
+    if (rankMotion.matches) watchRankMedals();
+    else if (!$('#body').classList.contains('scanning')) { enableRankShine(); watchRankMedals(); }
+  });
+
+  function enableRankShine(pulseMap = false) {
+    if (!state.result || rankMotion.matches || rankReady) return;
+    rankReady = true;
+    const ladder = $('#gems'), current = ladder.querySelector('.cur');
+    if (current && ladder.scrollWidth > ladder.clientWidth) {
+      ladder.scrollLeft += current.getBoundingClientRect().left - ladder.getBoundingClientRect().left - (ladder.clientWidth - current.offsetWidth) / 2;
+    }
+    if (pulseMap) shineMuscleMap();
+    watchRankMedals();
+  }
+
+  function shineMuscleMap() {
+    if (!state.result || rankMotion.matches) return;
+    const map = $('#body'), svg = 'http://www.w3.org/2000/svg';
+    if (map.classList.contains('scanning')) return;
+    const zones = [...map.querySelectorAll('.m.rated')];
+    if (!zones.length) return;
+    map.querySelector('.rank-map-effect')?.remove();
+
+    const shape = zone => {
+      const d = zone.getAttribute('d');
+      const transform = zone.parentElement.getAttribute('transform');
+      return `d="${d}"${transform ? ` transform="${transform}"` : ''}`;
+    };
+    const effect = document.createElementNS(svg, 'g');
+    effect.classList.add('rank-map-effect');
+    effect.setAttribute('aria-hidden', 'true');
+    effect.innerHTML = `
+      <defs>
+        <clipPath id="rank-muscle-clip" clipPathUnits="userSpaceOnUse">
+          ${zones.map(zone => `<path ${shape(zone)}/>`).join('')}
+        </clipPath>
+        <linearGradient id="rank-muscle-light" x1="0%" y1="0%" x2="100%" y2="10%">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".31" stop-color="#fff" stop-opacity=".14"/>
+          <stop offset=".53" stop-color="#fff" stop-opacity=".82"/>
+          <stop offset=".71" stop-color="#fff" stop-opacity=".24"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <g class="rank-map-glow">
+        ${zones.map(zone => `<path ${shape(zone)} stroke="${TIERS[state.v[zone.dataset.m].tier].color}"/>`).join('')}
+      </g>
+      <g clip-path="url(#rank-muscle-clip)">
+        <rect class="rank-map-reflection" x="-112" y="0" width="92" height="480" fill="url(#rank-muscle-light)"/>
+      </g>`;
+    effect.querySelector('.rank-map-reflection').addEventListener('animationend', () => effect.remove(), { once: true });
+    map.append(effect);
+  }
+
+  let scanFrame = 0;
+
+  function endScan(pulseMap = false) {
+    cancelAnimationFrame(scanFrame);
+    scanFrame = 0;
+    const map = $('#body');
+    const wasScanning = map.classList.contains('scanning');
+    map.classList.remove('scanning');
+    if (wasScanning) enableRankShine(pulseMap);
+  }
+
+  function placeScanInView(map) {
+    const bounds = map.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = Math.max(viewport?.offsetTop || 0, $('.bar').getBoundingClientRect().bottom) + 8;
+    const bottom = (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight) - 8;
+    if (bounds.top >= top && bounds.bottom <= bottom) return;
+    const target = top + Math.max(0, (bottom - top - bounds.height) / 2);
+    window.scrollBy({ top: bounds.top - target, behavior: 'instant' });
   }
 
   function scanMuscleMap() {
-    if (!state.result || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!state.result || rankMotion.matches) return;
     const map = $('#body');
-    const beam = map.querySelector('.scan-effects > .scan-travel');
-    if (!beam) return;
-    const { top, bottom } = map.getBoundingClientRect();
-    const available = window.visualViewport?.height || window.innerHeight;
-    if (top < 68 || bottom > available + 120) {
-      map.scrollIntoView({ block: 'center', behavior: 'instant' });
-    }
-    beam.addEventListener('animationend', endScan, { once: true });
+    const beam = map.querySelector('.scan-sweep');
+    const mask = map.querySelector('.scan-mask');
+    if (!beam || !mask) return enableRankShine();
+
+    // Keep the map neutral until the first visible frame, then move both SVG parts
+    // using the same viewBox coordinate. CSS transforms inside clipPath can drift.
     map.classList.add('scanning');
-    scanFallback = setTimeout(endScan, 1500);
+    const height = map.viewBox.baseVal.height;
+    let previous = null;
+    let elapsed = 0;
+    let positioned = false;
+    function frame(now) {
+      if (rankMotion.matches || !map.classList.contains('scanning')) return endScan();
+      if (document.visibilityState !== 'visible') {
+        previous = null;
+        positioned = false;
+      } else if (!positioned) {
+        placeScanInView(map);
+        positioned = true;
+        previous = now;
+      } else {
+        elapsed += Math.min(42, now - (previous ?? now));
+        previous = now;
+        const progress = Math.max(0, Math.min(1, (elapsed - 130) / 1700));
+        const y = Math.round(progress * height * 10) / 10;
+        mask.setAttribute('y', y);
+        mask.setAttribute('height', height - y);
+        beam.setAttribute('transform', `translate(0 ${y})`);
+        if (progress === 1) return endScan(true);
+      }
+      scanFrame = requestAnimationFrame(frame);
+    }
+    scanFrame = requestAnimationFrame(frame);
   }
 
   function renderBody() {
@@ -339,7 +479,7 @@
   function callout(el, title, tierIdx, sub, cap) {
     const t = TIERS[tierIdx];
     el.style.setProperty('--c', t.color);
-    el.innerHTML = `<b>${title}</b><div class="row">${gem(t.id, 34)}<i></i></div><span>${esc(sub)}</span><em>${cap}</em>`;
+    el.innerHTML = `<b>${title}</b><div class="row">${gem(t.id, 34, `callout:${el.id}`)}<i></i></div><span>${esc(sub)}</span><em>${cap}</em>`;
   }
 
   function renderCallouts() {
@@ -376,7 +516,7 @@
     $('#gridM').innerHTML = Object.keys(MUSCLES).map(id => {
       const v = state.v[id], c = v ? TIERS[v.tier].color : '';
       return `<button type="button" class="mbtn ${id === state.selected ? 'sel' : ''}" data-m="${id}" style="--c:${c}">
-        ${v ? gem(TIERS[v.tier].id, 26) : '<svg class="gem" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#2c3342"/></svg>'}
+        ${v ? gem(TIERS[v.tier].id, 26, `breakdown:${id}`) : '<svg class="gem" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#2c3342"/></svg>'}
         <span><b>${MUSCLES[id]}</b><small>${v ? `${TIERS[v.tier].name} · ${v.ratio.toFixed(2)}x` : 'Sin datos'}</small></span></button>`;
     }).join('');
   }
@@ -391,7 +531,7 @@
     const t = TIERS[v.tier], card = $('#detail');
     card.style.setProperty('--c', t.color);
     card.style.setProperty('--c2', v.next ? TIERS[v.next.tier].color : t.color);
-    $('#dGem').innerHTML = gem(t.id, 52);
+    $('#dGem').innerHTML = gem(t.id, 52, `detail:${id}`);
     $('#dPill').textContent = tierLabel(v.tier);
     $('#dName').textContent = MUSCLES[id];
     $('#dE1').textContent = `${n1(v.e1)} kg`;
@@ -439,7 +579,18 @@
   function renderAll(fillInputs = true) {
     const has = !!state.result;
     $('#app').classList.toggle('empty', !has);
+    $('#phone').hidden = !has;
+    // Leave the profile and filters available if a parsed CSV needs corrections.
+    $('#results').hidden = !state.rows;
+    // Move the existing fields instead of copying their values or listeners.
+    const fields = $('#bodyFields');
+    const fieldsSlot = state.rows ? $('#profileFields') : $('#welcomeFields');
+    if (fields.parentElement !== fieldsSlot) fieldsSlot.append(fields);
     $('#welcome').hidden = has; $('#detail').hidden = !has; $('#breakdown').hidden = !has;
+    // Show an unreadable CSV next to the import button, and filter errors by the profile.
+    const error = $('#error');
+    const errorSlot = has || state.rows ? $('#profile') : $('#welcomeErrorSlot');
+    if (error.parentElement !== errorSlot) errorSlot.append(error);
     const bw = bodyweight();
     $('#demoTag').hidden = !has || !state.demo;
     $('#coverage').hidden = !has;
@@ -450,7 +601,8 @@
     renderGems();
     const pill = $('#globalPill');
     if (!has) {
-      pill.classList.remove('on'); pill.textContent = 'GLOBAL: –';
+      pill.classList.remove('on', 'rank-spark'); delete pill.dataset.rankShine; pill.textContent = 'GLOBAL: –';
+      watchRankMedals();
       $('#symVal').textContent = '–'; $('#badges').innerHTML = '';
       renderBody(); renderCallouts(); renderTable(); renderProgress();
       return;
@@ -465,20 +617,45 @@
       $('#quality').hidden = false;
       $('#quality').textContent = approx === 1 ? '1 guía con carga aproximada' : `${approx} guías con carga aproximada`;
     }
+    const globalKey = 'global:' + TIERS[o.tier].id;
+    if (pill.dataset.rankShine !== globalKey) {
+      pill.classList.remove('rank-spark');
+      pill.dataset.rankShine = globalKey;
+    }
     pill.textContent = `GLOBAL: ${TIERS[o.tier].name}`;
     $('#symVal').textContent = state.sum.symmetry != null ? state.sum.symmetry + '%' : '–';
     renderBody(); renderCallouts(); renderBadges(); renderBreakdown(); renderDetail(fillInputs); renderTable();
+    watchRankMedals();
   }
 
   /* ---------- Cálculo ---------- */
   function showError(msg) { const el = $('#error'); el.hidden = !msg; el.textContent = msg || ''; }
 
-  function recompute() {
+  function validateWeight(show = false) {
+    const field = $('#bw');
+    const alert = $('#weightError');
+    const bw = bodyweight();
+    const valid = bw >= 30 && bw <= 250;
+    if (valid || show) {
+      if (valid) field.removeAttribute('aria-invalid');
+      else field.setAttribute('aria-invalid', 'true');
+      alert.hidden = valid;
+    }
+    return valid;
+  }
+
+  function canStart() {
+    if (validateWeight(true)) return true;
+    $('#bw').focus();
+    return false;
+  }
+
+  function recompute(reveal = true) {
     if (!state.rows) return;
     const bw = bodyweight();
-    if (!(bw >= 30 && bw <= 250)) {
+    if (!validateWeight(true)) {
       state.result = null;
-      showError('Indica un peso corporal entre 30 y 250 kg.');
+      showError('');
       renderAll();
       return;
     }
@@ -502,15 +679,21 @@
     }
     renderAll();
     renderProgress();
+    if (reveal) enableRankShine();
   }
 
   function useCSV(text, { demo = false } = {}) {
+    endScan();
+    rankReady = false;
+    rankSeen.clear();
+    $('#globalPill').classList.remove('rank-spark');
+    watchRankMedals();
     state.demo = demo;
     state.demoOverrides = Object.create(null);
     state.progressExercise = '';
-    try { state.rows = loadHevy(text); } catch (e) { state.rows = null; state.result = null; showError(e.message); renderAll(); renderClassifier(); renderHistory(); return; }
+    try { state.rows = loadHevy(text); } catch (e) { state.rows = null; state.result = null; renderAll(); showError(e.message); renderClassifier(); renderHistory(); return; }
     state.guide = {}; state.selected = null;
-    recompute();
+    recompute(false);
     renderClassifier();
     renderHistory();
     scanMuscleMap();
@@ -547,10 +730,11 @@
   /* ---------- Eventos ---------- */
   async function readFile(f) { if (f) useCSV(await f.text()); }
   $('#file').addEventListener('change', async e => { await readFile(e.target.files[0]); e.target.value = ''; });
-  document.querySelectorAll('[data-import]').forEach(button => button.addEventListener('click', () => $('#file').click()));
+  document.querySelectorAll('[data-import]').forEach(button => button.addEventListener('click', () => { if (canStart()) $('#file').click(); }));
   $('#demo').addEventListener('click', () => {
+    if (!canStart()) return;
     useCSV(demoCSV(), { demo: true });
-    if (state.result) $('#globalPill').focus();
+    if (state.result) $('#globalPill').focus({ preventScroll: true });
   });
 
   let depth = 0; const veil = $('#veil');
@@ -559,12 +743,15 @@
   addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; veil.classList.remove('on'); } });
   addEventListener('drop', e => { e.preventDefault(); depth = 0; veil.classList.remove('on'); readFile(e.dataTransfer.files[0]); });
 
-  ['#bw', '#period', '#sex'].forEach(s => $(s).addEventListener('input', () => { state.rows ? recompute() : renderAll(); }));
+  $('#bw').addEventListener('input', () => { state.rows ? recompute() : validateWeight(); });
+  ['#period', '#sex'].forEach(s => $(s).addEventListener('input', () => { if (state.rows) recompute(); }));
 
   document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
+    if (state.view === b.dataset.view) return;
     state.view = b.dataset.view;
     document.querySelectorAll('.toggle button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     renderBody();
+    if (rankReady) shineMuscleMap();
   }));
 
   const compact = matchMedia('(max-width: 760px)');
@@ -589,6 +776,9 @@
       sheetReturn = [selector, id];
       sheet.append(detail);
       sheet.showModal();
+      const medal = $('#dGem [data-rank-shine]');
+      if (medal) rankSeen.delete(medal.dataset.rankShine);
+      watchRankMedals();
     } else if (!compact.matches) {
       $('#detailUpdate').textContent = 'Ficha de ' + MUSCLES[id];
     }

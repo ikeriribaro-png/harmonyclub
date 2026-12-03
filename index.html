@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
   <title>Harmony Club · Tu mapa de fuerza</title>
   <meta name="description" content="Importa tu CSV de Hevy y descubre tu rango de fuerza por grupo muscular. Todo se calcula en tu navegador.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=muscle-shine-1">
 </head>
 <body>
   <header class="bar">
@@ -33,8 +34,47 @@
   </header>
 
   <main class="layout empty" id="app">
+    <section class="card welcome" id="welcome" aria-labelledby="welcomeTitle">
+      <h1 id="welcomeTitle">Tus rangos</h1>
+      <p class="welcome-intro">Mira tu fuerza por músculo con tu CSV de Hevy.</p>
+      <div id="welcomeFields">
+        <div class="body-fields" id="bodyFields">
+          <div class="body-field">
+            <label for="sex">Género</label>
+            <select id="sex"><option value="m">Masculino</option><option value="f">Femenino</option></select>
+          </div>
+          <div class="body-field">
+            <label for="bw">Peso corporal</label>
+            <div class="body-value">
+              <input id="bw" type="number" inputmode="decimal" min="30" max="250" step="any" value="78" aria-describedby="bwUnit weightError">
+              <span id="bwUnit">kg</span>
+            </div>
+          </div>
+          <p id="weightError" class="error body-fields-error" role="alert" hidden>Indica un peso corporal entre 30 y 250 kg.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-primary" data-import>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9Zm0 0v6h6M8 13h8m-8 4h8"/></svg>
+          <span>Importar CSV</span>
+        </button>
+        <button type="button" class="btn-ghost" id="demo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-3m4 3V9m4 7V6"/></svg>
+          <span>Probar demo</span>
+        </button>
+      </div>
+      <div id="welcomeErrorSlot"></div>
+      <details class="export-help">
+        <summary>¿Dónde encuentro mi CSV?</summary>
+        <p>En Hevy: Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos. El CSV no sale de tu navegador.</p>
+      </details>
+      <details class="welcome-history" id="welcomeHistory" hidden>
+        <summary>Importaciones guardadas</summary>
+      </details>
+    </section>
+
     <!-- ===== Tarjeta tipo móvil ===== -->
-    <section class="phone" id="phone" aria-label="Mapa muscular">
+    <section class="phone" id="phone" aria-label="Mapa muscular" hidden>
       <div class="phone-top">
         <span class="phone-title">Tu mapa</span>
         <span class="pill-global" id="globalPill" tabindex="-1" style="--c:#3f6dff">GLOBAL: –</span>
@@ -70,18 +110,13 @@
     </section>
 
     <!-- ===== Columna derecha ===== -->
-    <div class="col">
+    <div class="col" id="results" hidden>
       <section class="card" id="profile">
         <div class="card-head">
           <h2>PERFIL &amp;<br>SIMULACIÓN</h2>
           <div class="badges" id="badges"></div>
         </div>
-        <div class="two">
-          <label class="inp"><span>Peso Corporal (kg)</span>
-            <input id="bw" type="number" inputmode="decimal" min="30" max="250" step="0.5" value="78"></label>
-          <label class="inp"><span>Estándar</span>
-            <select id="sex"><option value="m">Masculino</option><option value="f">Femenino</option></select></label>
-        </div>
+        <div id="profileFields"></div>
         <label class="inp wide"><span>Periodo evaluado</span>
           <select id="period">
             <option value="0">Todo el historial</option>
@@ -90,20 +125,6 @@
             <option value="90">Últimos 3 meses</option>
           </select></label>
         <p id="error" class="error" role="alert" hidden></p>
-      </section>
-
-      <section class="card welcome" id="welcome">
-        <p class="eyebrow">TU MAPA DE FUERZA</p>
-        <h1>¿Qué grupos musculares llevas más fuertes?</h1>
-        <p>Importa tu historial de Hevy para descubrir tu rango y lo que te falta para subir. Tu archivo no sale del navegador.</p>
-        <div class="actions">
-          <button type="button" class="btn-primary" data-import>Importar mi CSV</button>
-          <button type="button" class="btn-ghost" id="demo">Probar demo</button>
-        </div>
-        <details class="export-help">
-          <summary>¿Dónde encuentro mi CSV?</summary>
-          <p>En Hevy: Perfil → Ajustes → Exportar datos → Exportar entrenamientos.</p>
-        </details>
       </section>
 
       <div id="detailSlot" hidden></div>
@@ -204,7 +225,7 @@
   </footer>
 
   <div class="dropveil" id="veil">Suelta tu CSV de Hevy</div>
-  <script src="ranks.js?v=2"></script>
-  <script src="app.js?v=4"></script>
+  <script src="ranks.js?v=es-aliases-1"></script>
+  <script src="app.js?v=muscle-shine-1"></script>
 </body>
 </html>
