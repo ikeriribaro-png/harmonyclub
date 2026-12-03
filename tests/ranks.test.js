@@ -121,3 +121,24 @@ ${pec},500,1,,normal`);
   const noRecords = analyse(rows.filter(r=>r.weight_kg !== '95'),settings).muscles.pecho;
   assert.equal(noRecords.score,recent.score);
 });
+
+test('unifica las traducciones nuevas sin mezclar equipo ni puntuar variantes sin referencia', () => {
+  const aliases = [
+    ["Extensiones a Una Pierna", "Single Leg Extensions"],
+    ["Peso Muerto Rumano (Máquina Smith)", "Romanian Deadlift (Smith Machine)"],
+    ["Remo Sentado con Agarre en V (Cable)", "Seated Cable Row - V Grip (Cable)"],
+    ["Elevación Lateral Sentado (Mancuerna)", "Seated Lateral Raise (Dumbbell)"],
+    ["Curls de Piernas de Pie", "Standing Leg Curls"],
+    ["Press de Pecho Inclinado (Máquina)", "Incline Chest Press (Machine)"],
+  ];
+  for (const [es, en] of aliases) {
+    assert.ok(lookup(en), en);
+    assert.deepEqual(lookup(es), lookup(en), es);
+  }
+  assert.equal(lookup('Curls de Piernas de Pie').muscle, 'isquios');
+  assert.equal(lookup('Curls de Piernas de Pie').kind, 'unrated');
+  assert.equal(lookup('Press de Pecho Inclinado (Máquina)').kind, 'unrated');
+  const rows = data('Peso Muerto Rumano (Máquina Smith),50,4,2026-03-01,normal\nRomanian Deadlift (Smith Machine),55,4,2026-03-05,normal\nRomanian Deadlift (Barbell),60,4,2026-03-06,normal');
+  assert.equal(analyse(rows, settings).exercises.length, 2);
+  assert.deepEqual(exerciseProgress(rows, 'Romanian Deadlift (Smith Machine)', settings).map(p=>p.w), [50,55]);
+});
