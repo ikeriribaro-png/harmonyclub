@@ -104,15 +104,10 @@ button { cursor: pointer; }
 #body .figure-grain { fill: url(#plateGrain); opacity: .55; }
 #body .scan-effects { display: none; pointer-events: none; }
 #body .scan-neutral { fill: #455571; stroke: #17283f; stroke-width: 1.15; stroke-linejoin: round; }
-#body .scan-halo { fill: url(#scanLight); opacity: .27; filter: blur(6px); }
+#body .scan-halo { fill: url(#scanLight); opacity: .36; filter: blur(5px); }
 #body .scan-beam { fill: url(#scanLight); }
 @media (prefers-reduced-motion: no-preference) {
   #body.scanning .scan-effects { display: inline; }
-  #body.scanning .scan-travel { animation: harmony-scan 1.12s cubic-bezier(.30,.08,.23,.96) both; }
-}
-@keyframes harmony-scan {
-  from { transform: translateY(0); }
-  to { transform: translateY(480px); }
 }
 #body .body-radar { pointer-events: none; fill: none; stroke: #90b4ee; stroke-width: .75; opacity: .28; }
 #body .body-radar path:first-child { opacity: .6; stroke-dasharray: 2 5; }
@@ -252,6 +247,13 @@ footer p { margin: 0; max-width: 72ch; }
   .badge { max-width: none; }
   .card-head { flex-direction: column; }
   .badges { justify-content: flex-start; }
+}
+/* Keep the whole sweep above the fold on short phones and in landscape. */
+@media (max-height: 610px) {
+  #body {
+    max-width: max(112px, calc(50vh - 75px));
+    max-width: max(112px, calc(50svh - 75px));
+  }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 

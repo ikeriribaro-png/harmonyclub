@@ -230,7 +230,7 @@
       <defs>
         <linearGradient id="shellTint" x2="0.35" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#394967"/><stop offset=".46" stop-color="#26334b"/><stop offset="1" stop-color="#1b253a"/></linearGradient>
         <linearGradient id="headTint" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#667d9f"/><stop offset=".5" stop-color="#3b4e6d"/><stop offset="1" stop-color="#222d45"/></linearGradient>
-        <clipPath id="scanRemaining"><rect class="scan-travel" width="240" height="480"/></clipPath>
+        <clipPath id="scanRemaining" clipPathUnits="userSpaceOnUse"><rect class="scan-mask" x="0" y="0" width="240" height="480"/></clipPath>
         <linearGradient id="scanLight">
           <stop offset="0" stop-color="#6ce8ff" stop-opacity="0"/>
           <stop offset=".18" stop-color="#63d9ff" stop-opacity=".65"/>
@@ -255,7 +255,7 @@
         <g class="scan-neutral" clip-path="url(#scanRemaining)">
           <g>${plates}</g><g transform="translate(240 0) scale(-1 1)">${plates}</g>
         </g>
-        <g class="scan-travel">
+        <g class="scan-sweep">
           <rect class="scan-halo" x="9" y="-10" width="222" height="20" rx="5"/>
           <rect class="scan-beam" x="7" y="-1" width="226" height="2" rx="1"/>
         </g>
@@ -294,25 +294,61 @@
       `<li class="${i === cur ? 'cur' : ''}" style="--c:${t.color}">${gem(t.id, 28)}<span>${t.name}</span></li>`).join('');
   }
 
-  let scanFallback = 0;
+  let scanFrame = 0;
+
   function endScan() {
-    clearTimeout(scanFallback);
+    cancelAnimationFrame(scanFrame);
+    scanFrame = 0;
     $('#body').classList.remove('scanning');
   }
 
+  function placeScanInView(map) {
+    const bounds = map.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = Math.max(viewport?.offsetTop || 0, $('.bar').getBoundingClientRect().bottom) + 8;
+    const bottom = (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight) - 8;
+    if (bounds.top >= top && bounds.bottom <= bottom) return;
+    const target = top + Math.max(0, (bottom - top - bounds.height) / 2);
+    window.scrollBy({ top: bounds.top - target, behavior: 'instant' });
+  }
+
   function scanMuscleMap() {
-    if (!state.result || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    if (!state.result || motion.matches) return;
     const map = $('#body');
-    const beam = map.querySelector('.scan-effects > .scan-travel');
-    if (!beam) return;
-    const { top, bottom } = map.getBoundingClientRect();
-    const available = window.visualViewport?.height || window.innerHeight;
-    if (top < 68 || bottom > available + 120) {
-      map.scrollIntoView({ block: 'center', behavior: 'instant' });
-    }
-    beam.addEventListener('animationend', endScan, { once: true });
+    const beam = map.querySelector('.scan-sweep');
+    const mask = map.querySelector('.scan-mask');
+    if (!beam || !mask) return;
+
+    // Keep the map neutral until the first visible frame, then move both SVG parts
+    // using the same viewBox coordinate. CSS transforms inside clipPath can drift.
     map.classList.add('scanning');
-    scanFallback = setTimeout(endScan, 1500);
+    const height = map.viewBox.baseVal.height;
+    let previous = null;
+    let elapsed = 0;
+    let positioned = false;
+    function frame(now) {
+      if (motion.matches || !map.classList.contains('scanning')) return endScan();
+      if (document.visibilityState !== 'visible') {
+        previous = null;
+        positioned = false;
+      } else if (!positioned) {
+        placeScanInView(map);
+        positioned = true;
+        previous = now;
+      } else {
+        elapsed += Math.min(42, now - (previous ?? now));
+        previous = now;
+        const progress = Math.max(0, Math.min(1, (elapsed - 130) / 1700));
+        const y = Math.round(progress * height * 10) / 10;
+        mask.setAttribute('y', y);
+        mask.setAttribute('height', height - y);
+        beam.setAttribute('transform', `translate(0 ${y})`);
+        if (progress === 1) return endScan();
+      }
+      scanFrame = requestAnimationFrame(frame);
+    }
+    scanFrame = requestAnimationFrame(frame);
   }
 
   function renderBody() {
@@ -550,7 +586,7 @@
   document.querySelectorAll('[data-import]').forEach(button => button.addEventListener('click', () => $('#file').click()));
   $('#demo').addEventListener('click', () => {
     useCSV(demoCSV(), { demo: true });
-    if (state.result) $('#globalPill').focus();
+    if (state.result) $('#globalPill').focus({ preventScroll: true });
   });
 
   let depth = 0; const veil = $('#veil');
