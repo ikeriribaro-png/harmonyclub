@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <header class="bar">
@@ -45,7 +45,9 @@
         <span class="pill-bw" id="bwPill">Peso: 78,0 kg</span>
       </div>
       <p class="coverage" id="coverage" aria-live="polite" hidden></p>
+      <p class="coverage" id="quality" hidden></p>
       <p class="demo-tag" id="demoTag" hidden>Datos de ejemplo</p>
+      <p class="demo-tag" id="simulationTag" hidden>Mostrando simulación</p>
       <ol class="gems" id="gems" aria-label="Rangos"></ol>
 
       <div class="figure">
@@ -123,9 +125,11 @@
             <label class="inp"><span id="lblW">Carga levantada (kg)</span>
               <input id="simW" type="number" inputmode="decimal" min="0" step="0.5"></label>
             <label class="inp"><span>Repeticiones limpias</span>
-              <input id="simR" type="number" inputmode="numeric" min="1" max="30" step="1"></label>
+              <input id="simR" type="number" inputmode="numeric" min="1" max="12" step="1" aria-describedby="simError"></label>
           </div>
-          <p class="machine-note" id="machineNote" hidden>Estimación orientativa: las cargas no son equivalentes entre máquinas.</p>
+          <p id="simError" class="error" role="status" hidden></p>
+          <p class="machine-note" id="machineNote" hidden>Estimación orientativa.</p>
+          <p class="guide-note" id="guideNote"></p>
           <p class="d-note"><span id="dNote"></span> <button type="button" class="link" id="simReset" hidden>Restablecer</button></p>
         </div>
         <p id="dEmpty" class="d-empty" hidden></p>
@@ -137,15 +141,40 @@
         <div class="grid-m" id="gridM"></div>
       </section>
 
+      <section class="card progress-card" id="progress" hidden aria-labelledby="progressTitle">
+        <p class="eyebrow">MISMO EJERCICIO · DISTINTOS DÍAS</p>
+        <h2 id="progressTitle">Tu progreso</h2>
+        <label class="inp"><span>Ejercicio a comparar</span><select id="progressExercise"></select></label>
+        <p id="progressSummary" class="progress-summary" role="status"></p>
+        <svg id="trendChart" viewBox="0 0 360 124" aria-hidden="true" hidden></svg>
+        <p id="progressDates" class="progress-dates" hidden></p>
+        <p id="progressNote" class="guide-note">Mejor 1RM estimado por día, no por importación. La simulación no cambia esta gráfica.</p>
+      </section>
+
+      <details class="card classify-card" id="classifier" hidden>
+        <summary>Clasificar ejercicios <span id="classCount"></span></summary>
+        <p>Corrige el grupo muscular de un ejercicio. Sin una referencia comparable, se clasifica pero no puntúa.</p>
+        <div class="class-fields">
+          <label class="inp"><span>Ejercicio de tu CSV</span><select id="classExercise"></select></label>
+          <label class="inp"><span>Grupo muscular</span><select id="classMuscle"></select></label>
+          <label class="inp"><span>Ejercicio de referencia (opcional)</span><select id="classReference"></select></label>
+        </div>
+        <p class="guide-note">Elige una referencia solo si comparte el tipo de carga y el movimiento. La puntuación seguirá siendo aproximada.</p>
+        <div class="actions class-actions">
+          <button type="button" class="btn-primary" id="classSave">Guardar clasificación</button>
+          <button type="button" class="btn-ghost" id="classReset" hidden>Volver a automático</button>
+        </div>
+        <p class="class-feedback" id="classFeedback" role="status"></p>
+      </details>
+
       <section class="card history-card" id="history" hidden>
         <div class="card-head">
-          <h2>HISTORIAL &amp;<br>PROGRESO</h2>
+          <h2>IMPORTACIONES<br>GUARDADAS</h2>
           <div class="history-actions" style="display:flex; gap:8px; align-items:center;">
             <button type="button" class="btn-ghost" id="exportImg" style="padding:6px 12px; font-size:12px;">Copiar resumen</button>
             <button type="button" class="link" id="clearHistory" style="font-size:12px;">Borrar</button>
           </div>
         </div>
-        <canvas id="progressChart" width="400" height="180" style="display:none;"></canvas>
         <div id="historyList"></div>
       </section>
     </div>
@@ -170,7 +199,7 @@
   </footer>
 
   <div class="dropveil" id="veil">Suelta tu CSV de Hevy</div>
-  <script src="ranks.js"></script>
-  <script src="app.js"></script>
+  <script src="ranks.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

@@ -1,12 +1,21 @@
 /* app.js — interfaz. Depende de ranks.js (window.Ranks). */
 (() => {
   'use strict';
-  const { TIERS, MUSCLES, LOWER, loadHevy, analyse, summary, e1rm, scoreFromRatio, ratioFromScore, tierIndex, formatDate, exportSummary } = Ranks;
+  const { TIERS, MUSCLES, LOWER, EX, MAX_REPS, lookup, exerciseProgress, loadHevy, analyse, summary, e1rm, scoreFromRatio, ratioFromScore, tierIndex, formatDate, exportSummary } = Ranks;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n1 = x => x.toFixed(1);
 
-  const state = { demo: false, rows: null, result: null, v: {}, selected: null, view: 'front', guide: {}, sim: {} };
+  const OVERRIDE_KEY = 'harmony-exercise-classification';
+  const userOverrides = Object.create(null);
+  try {
+    for (const [name, rule] of Object.entries(JSON.parse(localStorage.getItem(OVERRIDE_KEY) || '{}') || {})) {
+      if (rule && Object.hasOwn(MUSCLES, rule.muscle)) userOverrides[name] = rule;
+    }
+  } catch (_) {}
+  const overrides = () => state.demo ? state.demoOverrides : userOverrides;
+  const analysisOptions = () => ({ bodyweight: bodyweight(), sex: $('#sex').value, days: +$('#period').value, overrides: overrides() });
+  const state = { progressExercise: '', demoOverrides: Object.create(null), demo: false, rows: null, result: null, v: {}, selected: null, view: 'front', guide: {}, sim: {} };
 
   /* ---------- Notificaciones Toast ---------- */
   function showToast(msg, type = 'info') {
@@ -45,48 +54,93 @@
       const d = Ranks.formatDate ? Ranks.formatDate(h.date) : new Date(h.date).toLocaleDateString();
       return '<div class="history-item"><span class="date">' + esc(d) + '</span><span class="rank" style="color:' + (TIERS.find(t=>t.name===(h.globalTier === 'Top 1%' ? 'Élite' : h.globalTier))||TIERS[0]).color + '">' + esc(h.globalTier === 'Top 1%' ? 'Élite' : h.globalTier) + ' · ' + h.global + '</span><span>Sim: ' + (h.symmetry != null ? h.symmetry + '%' : '–') + '</span></div>';
     }).join('');
-    renderProgressChart(hist);
   }
-  function renderProgressChart(hist) {
-    const canvas = document.querySelector('#progressChart'); if (!canvas) return;
-    if (hist.length < 2) { canvas.style.display = 'none'; return; }
-    canvas.style.display = 'block';
-    const ctx = canvas.getContext('2d');
-    const dpr = window.devicePixelRatio || 1;
-    const W = canvas.clientWidth || 400, H = canvas.clientHeight || 180;
-    canvas.width = W * dpr; canvas.height = H * dpr;
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, W, H);
-    const pad = { l: 36, r: 12, t: 12, b: 24 };
-    const w = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
-    // Tier threshold lines
-    ctx.setLineDash([4, 4]); ctx.lineWidth = 0.5;
-    for (const tier of TIERS) {
-      if (tier.min <= 0) continue;
-      const y = pad.t + plotH - (tier.min / 100) * plotH;
-      ctx.strokeStyle = tier.color + '44'; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + w, y); ctx.stroke();
-      ctx.fillStyle = tier.color + '88'; ctx.font = '9px Inter,sans-serif'; ctx.fillText(tier.name, 2, y + 3);
+
+  /* ---------- Evolución por ejercicio ---------- */
+  function renderProgress(rebuild = true) {
+    const card = $('#progress'), select = $('#progressExercise'), chart = $('#trendChart');
+    card.hidden = !state.result;
+    if (card.hidden) return;
+    if (rebuild) {
+      const byName = state.result.exercises.slice().sort((a, b) => a.name.localeCompare(b.name));
+      const first = state.result.muscles.pecho?.top || Object.values(state.result.muscles).find(Boolean)?.top;
+      if (!byName.some(e => e.name === state.progressExercise)) state.progressExercise = first?.name || '';
+      select.replaceChildren(...byName.map(e => new Option(e.name, e.name)));
+      select.value = state.progressExercise;
     }
-    ctx.setLineDash([]);
-    // Data line
-    ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.strokeStyle = '#38b6ff';
-    ctx.beginPath();
-    hist.forEach((item, i) => {
-      const x = pad.l + (i / (hist.length - 1)) * w;
-      const y = pad.t + plotH - (item.global / 100) * plotH;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-    // Dots
-    hist.forEach((item, i) => {
-      const x = pad.l + (i / (hist.length - 1)) * w;
-      const y = pad.t + plotH - (item.global / 100) * plotH;
-      const tierIdx = Ranks.tierIndex(item.global);
-      ctx.fillStyle = TIERS[tierIdx].color;
-      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#0b1020'; ctx.lineWidth = 1.5; ctx.stroke();
-    });
+    const selected = state.result.exercises.find(e => e.name === state.progressExercise);
+    const points = exerciseProgress(state.rows, state.progressExercise, analysisOptions());
+    const msg = $('#progressSummary'), dates = $('#progressDates');
+    dates.hidden = points.length < 2;
+    chart.toggleAttribute('hidden', dates.hidden);
+    $('#progressNote').textContent = 'Mejor 1RM estimado por día, no por importación. La simulación no cambia esta gráfica.' +
+      (selected?.bw ? ' Para este ejercicio se usa tu peso corporal actual en todas las fechas.' : '');
+    if (points.length < 2) {
+      msg.textContent = points.length ? 'Solo hay un día válido para este ejercicio en el periodo elegido.' :
+        'No hay series con fecha válida para este ejercicio.';
+      return;
+    }
+    const first = points[0], last = points.at(-1), delta = last.e1rm - first.e1rm;
+    const kg = x => n1(x).replace('.', ',') + ' kg';
+    const signed = Math.round(delta * 10) === 0 ? 'sin cambio' : (delta > 0 ? '+' : '−') + kg(Math.abs(delta));
+    msg.textContent = `${kg(first.e1rm)} → ${kg(last.e1rm)} · ${signed} · ${points.length} días`;
+    dates.replaceChildren(...[first, last].map(point => {
+      const span = document.createElement('span'); span.textContent = formatDate(point.date); return span;
+    }));
+    const [min, max] = points.reduce(([lo, hi], point) => [Math.min(lo, point.e1rm), Math.max(hi, point.e1rm)], [Infinity, 0]);
+    const lo = Math.max(0, Math.floor(min / 5) * 5 - 2.5), hi = Math.max(lo + 5, Math.ceil(max / 5) * 5 + 2.5);
+    const xy = points.map(p => [45 + (p.date - first.date) / (last.date - first.date) * 303, 108 - (p.e1rm - lo) / (hi - lo) * 92]);
+    chart.innerHTML = [hi, (hi + lo) / 2, lo].map((v, i) =>
+      `<line class="trend-grid" x1="45" x2="348" y1="${16 + i * 46}" y2="${16 + i * 46}"></line><text x="4" y="${20 + i * 46}">${Math.round(v)} kg</text>`).join('') +
+      `<polyline points="${xy.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}"></polyline>` +
+      [xy[0], xy.at(-1)].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5"></circle>`).join('');
+  }
+
+  /* ---------- Correcciones locales de clasificación ---------- */
+  const labels = { standard: 'Referencia de peso libre o corporal', equipment: 'Equipo conocido · estimación', manual: 'Referencia elegida · estimación', guessed: 'Clasificación automática · estimación', unrated: 'Clasificado · no puntúa' };
+  function renderReferences(selected = '') {
+    const select = $('#classReference'), muscle = $('#classMuscle').value;
+    select.replaceChildren(new Option('Sin referencia: no puntúa', ''), ...Object.entries(EX)
+      .filter(([, value]) => value[0] === muscle)
+      .map(([name]) => new Option(name, name)));
+    select.value = Array.from(select.options).some(o => o.value === selected) ? selected : '';
+  }
+  function showMapping(name) {
+    const info = lookup(name, overrides()), rule = Object.hasOwn(overrides(), name) ? overrides()[name] : null;
+    $('#classMuscle').value = info?.muscle || '';
+    renderReferences(rule?.reference || '');
+    $('#classReset').hidden = !rule;
+    $('#classFeedback').textContent = info ? labels[info.kind] : 'Hevy lo exportó, pero todavía no tiene un grupo asignado.';
+  }
+  function renderClassifier(preferred = '') {
+    const names = state.rows ? [...new Set(state.rows.map(r => (r.exercise_title || '').trim()).filter(Boolean))] : [];
+    $('#classifier').hidden = !names.length;
+    if (!names.length) return;
+    const missing = names.filter(name => !lookup(name, overrides())).length;
+    const needsReview = name => { const kind = lookup(name, overrides())?.kind; return !kind ? 0 : kind === 'guessed' ? 1 : 2; };
+    names.sort((a, b) => needsReview(a) - needsReview(b) || a.localeCompare(b));
+    $('#classCount').textContent = missing ? `${missing} por clasificar` : '';
+    $('#classExercise').replaceChildren(...names.map(name => new Option(name, name)));
+    $('#classExercise').value = names.includes(preferred) ? preferred : names[0];
+    showMapping($('#classExercise').value);
+  }
+  function saveMapping(reset = false) {
+    const name = $('#classExercise').value, muscle = $('#classMuscle').value;
+    if (!name || (!reset && !Object.hasOwn(MUSCLES, muscle))) {
+      $('#classFeedback').textContent = 'Elige un grupo muscular antes de guardar.';
+      return;
+    }
+    if (reset) delete overrides()[name];
+    else overrides()[name] = { muscle, reference: $('#classReference').value };
+    let saved = true;
+    if (!state.demo) {
+      try { localStorage.setItem(OVERRIDE_KEY, JSON.stringify(userOverrides)); } catch (_) { saved = false; }
+    }
+    recompute();
+    renderClassifier(name);
+    $('#classFeedback').textContent = reset ? 'Clasificación automática restaurada.' :
+      state.demo ? 'Cambio aplicado solo a la demo.' :
+      saved ? 'Clasificación guardada en este navegador.' : 'Cambio aplicado para esta sesión; no se pudo guardar en el navegador.';
   }
 
   /* ---------- Medallas ---------- */
@@ -287,14 +341,20 @@
     $('#dName').textContent = MUSCLES[id];
     $('#dE1').textContent = `${n1(v.e1)} kg`;
     $('#dRatio').textContent = `${v.ratio.toFixed(2)} × tu peso`;
-    $('#machineNote').hidden = !/machine|cable|polea|máquina/i.test(v.ex.name);
+    const quality = $('#machineNote'), ex = v.ex;
+    quality.hidden = ex.kind === 'standard';
+    quality.textContent = ex.kind === 'manual' ? 'Estimación con la referencia elegida: ' + ex.reference + '.' :
+      ex.kind === 'guessed' ? 'Clasificación automática: revisa el ejercicio si el resultado no encaja.' :
+      'Estimación orientativa: las cargas no son equivalentes entre máquinas.';
+    $('#guideNote').textContent = labels[ex.kind] + ' · ' + ex.sets + (ex.sets === 1 ? ' serie válida' : ' series válidas') +
+      (ex.sets < 3 ? ' · Pocas series' : '');
     $('#dTier').textContent = tierLabel(v.tier).replace(/^(\S+)/, s => s[0] + s.slice(1).toLowerCase());
     $('#dNext').textContent = v.next ? `Faltan +${n1(v.next.delta)} kg e1RM para ${TIERS[v.next.tier].name}` : 'Rango máximo alcanzado';
     $('#dBar').style.width = `${Math.round(v.frac * 100)}%`;
     $('#lblW').textContent = v.ex.bw ? 'Lastre añadido (kg)' : 'Carga levantada (kg)';
     $('#dNote').textContent = v.simulated
       ? `Simulación. Tu mejor serie real: ${n1(v.ex.best.w)} kg × ${v.ex.best.reps}.`
-      : `Mejor serie real${v.ex.bw ? ' (lastre sobre tu peso corporal)' : ''}. Cambia los valores para simular.${v.ex.guessed ? ' Ejercicio no catalogado: estimación aproximada.' : ''}`;
+      : `Mejor serie real${v.ex.bw ? ' (lastre sobre tu peso corporal)' : ''}. Cambia los valores para simular.`;
     $('#simReset').hidden = !v.simulated;
 
     if (fillInputs) {
@@ -302,6 +362,7 @@
       sel.innerHTML = v.m.list.map(e => `<option value="${esc(e.name)}" ${e.name === v.ex.name ? 'selected' : ''}>${esc(e.name)}</option>`).join('');
       sel.disabled = v.m.list.length < 2;
       $('#simW').value = v.w; $('#simR').value = v.reps;
+      setSimError('');
     }
   }
 
@@ -314,8 +375,10 @@
       return `<tr style="--c:${t.color}"><td>${esc(e.name)}</td><td>${MUSCLES[e.muscle]}</td>
         <td>${n1(e.best.w)} kg × ${e.best.reps}</td><td>${n1(e.best.e1rm)} kg</td><td><span class="dot"></span>${t.name}</td></tr>`;
     }).join('');
-    $('#unknown').textContent = r.unknown.length
-      ? `Ejercicios sin catalogar (no puntúan): ${r.unknown.slice(0, 12).map(([n]) => n).join(', ')}${r.unknown.length > 12 ? '…' : ''}. Puedes añadirlos en ranks.js.` : '';
+    const notes = [];
+    if (r.unknown.length) notes.push(`${r.unknown.length} sin catalogar en este periodo. Puedes corregirlos en «Clasificar ejercicios».`);
+    if (r.unrated.length) notes.push('Clasificados sin puntuación: ' + r.unrated.map(([name, id]) => name + ' (' + MUSCLES[id] + ')').join(', ') + '.');
+    $('#unknown').textContent = notes.join(' ');
   }
 
   function renderAll(fillInputs = true) {
@@ -325,6 +388,8 @@
     const bw = bodyweight();
     $('#demoTag').hidden = !has || !state.demo;
     $('#coverage').hidden = !has;
+    $('#quality').hidden = true;
+    $('#simulationTag').hidden = !has || !Object.keys(state.sim).length;
     $('#bwPill').textContent = `Peso: ${n1(isFinite(bw) ? bw : 0).replace('.', ',')} kg`;
     computeViews();
     renderGems();
@@ -332,7 +397,7 @@
     if (!has) {
       pill.classList.remove('on'); pill.textContent = 'GLOBAL: –';
       $('#symVal').textContent = '–'; $('#badges').innerHTML = '';
-      renderBody(); renderCallouts(); renderTable();
+      renderBody(); renderCallouts(); renderTable(); renderProgress();
       return;
     }
     const o = state.sum.overall;
@@ -340,6 +405,11 @@
     const coverage = $('#coverage');
     coverage.classList.toggle('low', o.count < 6);
     coverage.textContent = `${o.count} de ${o.total} grupos evaluados${o.count < 6 ? ' · Cobertura baja' : ''}`;
+    const approx = Object.values(state.v).filter(v => v && v.ex.kind !== 'standard').length;
+    if (approx) {
+      $('#quality').hidden = false;
+      $('#quality').textContent = approx === 1 ? '1 guía con carga aproximada' : `${approx} guías con carga aproximada`;
+    }
     pill.textContent = `GLOBAL: ${TIERS[o.tier].name}`;
     $('#symVal').textContent = state.sum.symmetry != null ? state.sum.symmetry + '%' : '–';
     renderBody(); renderCallouts(); renderBadges(); renderBreakdown(); renderDetail(fillInputs); renderTable();
@@ -359,10 +429,10 @@
     }
     showError('');
     const sex = $('#sex').value;
-    state.result = analyse(state.rows, { bodyweight: bw, sex, days: +$('#period').value });
+    state.result = analyse(state.rows, analysisOptions());
     state.sim = {};
     if (!state.result.exercises.length) {
-      state.result = null; showError('No he encontrado series puntuables en el periodo elegido. Prueba con "Todo el historial".');
+      state.result = null; showError('No hay series puntuables (1–12 repeticiones) en este periodo. Revisa el filtro o «Clasificar ejercicios».');
       renderAll(); return;
     }
     for (const id of Object.keys(state.guide)) {
@@ -372,15 +442,21 @@
     if (!state.selected || !state.result.muscles[state.selected]) {
       state.selected = Object.keys(MUSCLES).find(id => state.result.muscles[id]) || 'pecho';
     }
-    try { localStorage.setItem('ranks-prefs', JSON.stringify({ bw, sex })); } catch (_) { /* sin almacenamiento */ }
+    if (!state.demo) {
+      try { localStorage.setItem('ranks-prefs', JSON.stringify({ bw, sex })); } catch (_) { /* sin almacenamiento */ }
+    }
     renderAll();
+    renderProgress();
   }
 
   function useCSV(text, { demo = false } = {}) {
     state.demo = demo;
-    try { state.rows = loadHevy(text); } catch (e) { state.rows = null; state.result = null; showError(e.message); renderAll(); return; }
+    state.demoOverrides = Object.create(null);
+    state.progressExercise = '';
+    try { state.rows = loadHevy(text); } catch (e) { state.rows = null; state.result = null; showError(e.message); renderAll(); renderClassifier(); renderHistory(); return; }
     state.guide = {}; state.selected = null;
     recompute();
+    renderClassifier();
     renderHistory();
     if (!demo && state.result) saveHistory(text).then(renderHistory).catch(() => {});
     showToast((demo ? 'Demo: ' : 'CSV importado: ') + (state.result ? state.result.exercises.length + ' ejercicios, ' + state.result.sets + ' series' : 'sin datos'), state.result ? 'success' : 'error');
@@ -399,14 +475,14 @@
       ['Behind the Back Wrist Curl (Barbell)', 30, 12],
     ];
     const level = rnd(0.55, 1.5), weeks = Math.floor(rnd(8, 40));
-    const chosen = pick(lifts, Math.floor(rnd(11, lifts.length + 1))).map(([n, w, r]) => [n, Math.round(w * level * rnd(0.6, 1.4) * 2) / 2, r]);
+    const chosen = [lifts[0], lifts[2], ['Ejercicio de prueba HC', 40, 6], ...pick(lifts.filter((_, i) => i !== 0 && i !== 2), 14)].map(([n, w, r]) => [n, Math.round(w * level * rnd(0.6, 1.4) * 2) / 2, r]);
     const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const out = ['title,start_time,exercise_title,set_index,set_type,weight_kg,reps'];
     for (let wk = 0; wk < weeks; wk++) {
       const day = 1 + (wk * 7) % 28, mon = months[Math.floor(wk / 4) % 12], yr = 2025 + Math.floor(wk / 48);
       chosen.forEach(([n, w, r]) => {
         const wt = Math.round((w * (1 + wk * 0.006) + rnd(-1.5, 1.5)) * 2) / 2;
-        for (let s = 0; s < 3; s++) out.push(`Demo,"${day} ${mon} ${yr}, 10:00","${n}",${s},normal,${Math.max(2.5, wt)},${Math.max(3, r - s + Math.round(rnd(-1, 1)))}`);
+        for (let s = 0; s < 3; s++) out.push(`Demo,"${day} ${mon} ${yr}, 10:00","${n}",${s},normal,${Math.max(2.5, wt)},${Math.min(MAX_REPS, Math.max(3, r - s + Math.round(rnd(-1, 1))))}`);
       });
     }
     return out.join('\n');
@@ -472,13 +548,40 @@
   $('#gridM').addEventListener('click', e => { const b = e.target.closest('.mbtn'); if (b) select(b.dataset.m, '#gridM .mbtn'); });
 
   $('#dGuide').addEventListener('change', e => { state.guide[state.selected] = e.target.value; delete state.sim[state.selected]; renderAll(true); });
+  function setSimError(msg, field = null) {
+    for (const id of ['#simW', '#simR']) $(id).removeAttribute('aria-invalid');
+    if (field) $(field).setAttribute('aria-invalid', 'true');
+    $('#simError').hidden = !msg;
+    $('#simError').textContent = msg;
+  }
   function onSim() {
-    const w = parseFloat($('#simW').value), reps = Math.round(parseFloat($('#simR').value));
-    if (!(w >= 0) || !(reps >= 1 && reps <= 30)) return;
+    const w = $('#simW').valueAsNumber, reps = $('#simR').valueAsNumber;
+    const item = state.v[state.selected];
+    if (!item) return;
+    if (!Number.isInteger(reps) || reps < 1 || reps > MAX_REPS) {
+      setSimError(`Solo se aceptan de 1 a ${MAX_REPS} repeticiones para este cálculo.`, '#simR');
+      return;
+    }
+    const load = item.ex.bw ? bodyweight() + w : w;
+    if (!(load > 0) || !Number.isFinite(e1rm(load, reps))) {
+      setSimError('Introduce una carga válida.', '#simW');
+      return;
+    }
+    setSimError('');
     state.sim[state.selected] = { w, reps }; renderAll(false);
   }
   ['#simW', '#simR'].forEach(s => $(s).addEventListener('input', onSim));
   $('#simReset').addEventListener('click', () => { delete state.sim[state.selected]; renderAll(true); });
+
+  $('#classExercise').addEventListener('change', e => showMapping(e.target.value));
+  $('#classMuscle').replaceChildren(new Option('Elige un grupo', ''), ...Object.entries(MUSCLES).map(([k, v]) => new Option(v, k)));
+  $('#classMuscle').addEventListener('change', () => renderReferences());
+  $('#classSave').addEventListener('click', () => saveMapping());
+  $('#classReset').addEventListener('click', () => saveMapping(true));
+  $('#progressExercise').addEventListener('change', e => {
+    state.progressExercise = e.target.value;
+    renderProgress(false);
+  });
 
   const clearBtn = document.querySelector('#clearHistory');
   if (clearBtn) clearBtn.addEventListener('click', () => { try { localStorage.removeItem('ranks-history'); } catch(_) {} renderHistory(); showToast('Historial borrado'); });
@@ -492,6 +595,7 @@
     text += 'Global: ' + TIERS[s.overall.tier].name + ' (' + Math.round(s.overall.score) + '/100)\n';
     text += `Cobertura: ${s.overall.count}/${s.overall.total} grupos\n`;
     if (state.demo) text += 'Datos de ejemplo\n';
+    if (Object.keys(state.sim).length) text += 'Incluye valores simulados\n';
     text += 'Simetría: ' + (s.symmetry != null ? s.symmetry + '%' : '–') + '\n';
     text += 'BW: ' + bodyweight() + ' kg\n';
     text += '━━━━━━━━━━━━━━━━━━━━━━\n';

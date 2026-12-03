@@ -190,7 +190,6 @@ button { cursor: pointer; }
 .history-item:last-child { border-bottom: 0; }
 .history-item .date { color: var(--muted); }
 .history-item .rank { font-weight: 600; }
-#progressChart { width: 100%; height: auto; border-radius: 12px; margin-top: 12px; background: var(--card-2); border: 1px solid rgba(255,255,255,.05); }
 
 /* ---------- Toast y Tooltip ---------- */
 .toast { position: fixed; bottom: 24px; right: 24px; z-index: 50; padding: 12px 20px; border-radius: 12px; font-size: 14px; font-weight: 500; color: #fff; background: rgba(20,26,44,.95); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); box-shadow: 0 8px 32px rgba(0,0,0,.4); animation: slide-in .3s ease; pointer-events: none; }
@@ -274,3 +273,24 @@ body { background: radial-gradient(ellipse at 42% 0%, #172643 0%, #0a0c12 62%); 
 .welcome { background: linear-gradient(160deg, #1d2b4d 0%, #131c32 70%); }
 body:has(.layout.empty) .bar-right { display: none; }
 @media (hover: none) { .svg-tooltip { display: none !important; } }
+
+/* Evolución y clasificación */
+.guide-note, .classify-card p, .progress-dates { color: #b7c4e0; font-size: .85rem; }
+.guide-note { margin: 8px 0; }
+.classify-card summary { cursor: pointer; font-weight: 800; }
+#classCount:not(:empty) { display: inline-block; margin-left: .35rem; padding: 2px 6px; border-radius: 6px; background: #303044; color: #ffe0ac; font-size: .75rem; }
+.class-fields { display: grid; gap: 8px; }
+.class-fields select, .progress-card select { min-width: 0; width: 100%; }
+.class-actions button { min-height: 44px; }
+.class-feedback:not(:empty) { color: #a4d6ff; }
+.progress-card .eyebrow { margin: 0 0 4px; color: #9dc2ff; font-size: .7rem; font-weight: 800; letter-spacing: .11em; }
+.progress-card h2 { margin: 0 0 14px; }
+.progress-summary { color: #ecf5ff; font-weight: 700; }
+#trendChart { display: block; width: 100%; padding: 4px; overflow: visible; background: #0e162a; border-radius: 12px; }
+#trendChart text { fill: #b8c5e1; font-size: 11px; }
+#trendChart .trend-grid { stroke: #8da7dd33; stroke-width: 1; }
+#trendChart polyline { fill: none; stroke: #65bfff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+#trendChart circle { fill: #b3e2ff; }
+.progress-dates { display: flex; justify-content: space-between; gap: 6px; }
+#simR[aria-invalid="true"], #simW[aria-invalid="true"] { outline: 2px solid #ff7b82; }
+@media (max-width: 420px) { .class-actions button { flex: 1 1 100%; } }

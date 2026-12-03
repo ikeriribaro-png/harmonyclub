@@ -21,10 +21,10 @@ En Hevy: **Perfil → Ajustes → Exportar datos → Exportar entrenamientos**. 
 
 ## Cómo se calcula
 
-1. Se descartan las series de calentamiento y las que tienen más de 30 repeticiones.
-2. Para cada ejercicio se toma el mejor 1RM estimado con la fórmula de Epley (las repeticiones se limitan a 12 para no inflar la estimación).
+1. Se descartan las series de calentamiento y las que no tienen de 1 a 12 repeticiones.
+2. Para cada ejercicio se toma el mejor 1RM estimado con la fórmula de Epley; una repetición equivale a la carga levantada.
 3. Se divide entre tu peso corporal y entre el coeficiente `k` del ejercicio, que indica lo difícil que es respecto al press banca con barra (`k = 1`). El resultado se compara con una escala orientativa de fuerza relativa (`ANCHORS` en `ranks.js`) que va de 0 a 100.
-4. Cada músculo se puntúa con su **ejercicio guía**: el mejor puntuado entre los que tienen al menos 3 series. Puedes cambiarlo en el desplegable de la tarjeta de detalle.
+4. Cada músculo se puntúa con su **ejercicio guía**: se priorizan pesos libres y ejercicios de peso corporal catalogados, después equipos conocidos y por último las aproximaciones. En la misma categoría se favorecen los ejercicios con al menos tres series. Puedes cambiarlo en la ficha.
 5. El rango se asigna por puntuación orientativa:
 
 | Rango | Puntuación mínima |
@@ -47,8 +47,17 @@ Para mujeres, los umbrales se multiplican por 0,62 (tren superior) y 0,8 (tren i
 
 - Los coeficientes de máquinas y poleas son aproximados: cada gimnasio y cada marca cargan distinto. Si una máquina te sale siempre demasiado alta o baja, ajusta su `k`.
 - Las mancuernas se cuentan por mancuerna, como las registra Hevy.
-- Los ejercicios que no están en la tabla se estiman por palabras clave (por ejemplo "curl" → bíceps) o se ignoran. La web te lista los que no ha podido catalogar.
+- Los ejercicios fuera del catálogo pueden recibir una estimación automática. En «Clasificar ejercicios» puedes corregir el grupo y, opcionalmente, elegir una referencia del mismo grupo y tipo de carga. Sin referencia, el ejercicio queda clasificado sin puntuar. Las correcciones se guardan en este navegador; las de la demo son temporales.
 - Hevy no exporta tu peso corporal, así que lo introduces a mano.
+
+## Progreso
+La gráfica muestra la mejor estimación de fuerza por día para un solo ejercicio y usa las fechas del CSV. No mezcla ejercicios ni cuenta una importación como sesión. No incluye simulaciones. En ejercicios con peso corporal se aplica el peso que indiques hoy a todas las fechas; las cargas de máquinas son más comparables si usaste el mismo equipo.
+
+El listado separado de importaciones conserva los resúmenes guardados en este navegador. Reimportar el mismo archivo no duplica los nuevos registros.
+
+## Tests
+
+`node --test tests/ranks.test.js`
 
 ## Personalizar
 
