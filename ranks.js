@@ -138,6 +138,12 @@ const Ranks = (() => {
   const normalizeTitle = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .trim().toLowerCase().replace(/\s+/g, ' ');
   const HEVY_ES = new Map([
+    ["Extensiones a Una Pierna", "Single Leg Extensions"],
+    ["Peso Muerto Rumano (Máquina Smith)", "Romanian Deadlift (Smith Machine)"],
+    ["Remo Sentado con Agarre en V (Cable)", "Seated Cable Row - V Grip (Cable)"],
+    ["Elevación Lateral Sentado (Mancuerna)", "Seated Lateral Raise (Dumbbell)"],
+    ["Curls de Piernas de Pie", "Standing Leg Curls"],
+    ["Press de Pecho Inclinado (Máquina)", "Incline Chest Press (Machine)"],
     ["Abdominal Corto (Con Peso Añadido)", "Crunch (Weighted)"],
     ["Abdominal Corto (Máquina)", "Crunch (Machine)"],
     ["Abdominal Corto en Banco Inclinado", "Decline Crunch"],
@@ -253,6 +259,13 @@ const Ranks = (() => {
     [/lateral raise|elevaci[oó]n lateral/i, 'hombros', 0.16],
   ];
 
+  // Known at the exercise level, but not assigned a strength coefficient.
+  // Never confuse a standing leg curl with a biceps curl via the generic fallback.
+  const KNOWN_UNRATED = new Map([
+    ['Standing Leg Curls', 'isquios'],
+    ['Incline Chest Press (Machine)', 'pecho'],
+  ]);
+
   const MAX_REPS = 12;
   const catalogOrder = new Map(Object.keys(EX).map((name, i) => [name, i]));
   const isFreeWeight = name => /\b(barbell|dumbbell|kettlebell)\b/i.test(name);
@@ -270,6 +283,7 @@ const Ranks = (() => {
       const [muscle, k, bw] = EX[name];
       return { muscle, k, bw: !!bw, kind: bw || isFreeWeight(name) ? 'standard' : 'equipment', reference: name };
     }
+    if (KNOWN_UNRATED.has(name)) return { muscle: KNOWN_UNRATED.get(name), k: null, bw: false, kind: 'unrated' };
     for (const [re, muscle, k] of FALLBACK) if (re.test(name)) {
       const adj = /dumbbell|mancuerna/i.test(name) ? 0.4 : /single|unilateral/i.test(name) ? 0.5 : 1;
       return { muscle, k: k * adj, bw: false, kind: 'guessed' };
