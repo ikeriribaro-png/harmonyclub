@@ -476,6 +476,11 @@
     const has = !!state.result;
     $('#app').classList.toggle('empty', !has);
     $('#welcome').hidden = has; $('#detail').hidden = !has; $('#breakdown').hidden = !has;
+    // Show an unreadable CSV next to the import button; keep filter and weight
+    // errors next to the profile fields.
+    const error = $('#error');
+    const errorSlot = has || state.rows ? $('#profile') : $('#welcomeErrorSlot');
+    if (error.parentElement !== errorSlot) errorSlot.append(error);
     const bw = bodyweight();
     $('#demoTag').hidden = !has || !state.demo;
     $('#coverage').hidden = !has;
@@ -544,7 +549,7 @@
     state.demo = demo;
     state.demoOverrides = Object.create(null);
     state.progressExercise = '';
-    try { state.rows = loadHevy(text); } catch (e) { state.rows = null; state.result = null; showError(e.message); renderAll(); renderClassifier(); renderHistory(); return; }
+    try { state.rows = loadHevy(text); } catch (e) { state.rows = null; state.result = null; renderAll(); showError(e.message); renderClassifier(); renderHistory(); return; }
     state.guide = {}; state.selected = null;
     recompute();
     renderClassifier();

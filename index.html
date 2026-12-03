@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=scan-fit-1">
+  <link rel="stylesheet" href="style.css?v=compact-home-1">
 </head>
 <body>
   <header class="bar">
@@ -33,6 +33,20 @@
   </header>
 
   <main class="layout empty" id="app">
+    <section class="card welcome" id="welcome" aria-labelledby="welcomeTitle">
+      <h1 id="welcomeTitle">Tu fuerza, músculo a músculo</h1>
+      <p class="welcome-intro">Descubre tus rangos con tu CSV de Hevy. El archivo no sale de tu navegador.</p>
+      <div class="actions">
+        <button type="button" class="btn-primary" data-import>Importar CSV</button>
+        <button type="button" class="btn-ghost" id="demo">Probar demo</button>
+      </div>
+      <div id="welcomeErrorSlot"></div>
+      <details class="export-help">
+        <summary>¿Dónde encuentro mi CSV?</summary>
+        <p>En Hevy: Perfil → Ajustes → Exportar datos → Exportar entrenamientos.</p>
+      </details>
+    </section>
+
     <!-- ===== Tarjeta tipo móvil ===== -->
     <section class="phone" id="phone" aria-label="Mapa muscular">
       <div class="phone-top">
@@ -90,20 +104,6 @@
             <option value="90">Últimos 3 meses</option>
           </select></label>
         <p id="error" class="error" role="alert" hidden></p>
-      </section>
-
-      <section class="card welcome" id="welcome">
-        <p class="eyebrow">TU MAPA DE FUERZA</p>
-        <h1>¿Qué grupos musculares llevas más fuertes?</h1>
-        <p>Importa tu historial de Hevy para descubrir tu rango y lo que te falta para subir. Tu archivo no sale del navegador.</p>
-        <div class="actions">
-          <button type="button" class="btn-primary" data-import>Importar mi CSV</button>
-          <button type="button" class="btn-ghost" id="demo">Probar demo</button>
-        </div>
-        <details class="export-help">
-          <summary>¿Dónde encuentro mi CSV?</summary>
-          <p>En Hevy: Perfil → Ajustes → Exportar datos → Exportar entrenamientos.</p>
-        </details>
       </section>
 
       <div id="detailSlot" hidden></div>
@@ -205,6 +205,6 @@
 
   <div class="dropveil" id="veil">Suelta tu CSV de Hevy</div>
   <script src="ranks.js?v=2"></script>
-  <script src="app.js?v=scan-fit-1"></script>
+  <script src="app.js?v=compact-home-1"></script>
 </body>
 </html>
