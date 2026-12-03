@@ -233,3 +233,40 @@ footer p { margin: 0; max-width: 72ch; }
   .badges { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Entrada, cobertura y ficha móvil */
+.layout.empty #welcome { order: -1; }
+.layout.empty .phone { opacity: .8; }
+.bar-right [data-view] { min-height: 36px; }
+.welcome .eyebrow { margin: 0 0 10px; color: #8db4ff; font-size: .75rem; font-weight: 800; letter-spacing: .13em; }
+.welcome h1 { margin: 0; max-width: 17ch; font-size: clamp(1.7rem, 5.5vw, 2.6rem); font-weight: 800; line-height: 1.08; letter-spacing: -.035em; }
+.welcome .actions button { min-height: 48px; }
+.export-help { margin-top: 16px; color: var(--muted); font-size: .85rem; }
+.export-help summary { cursor: pointer; }
+.export-help p { margin: .4rem 0 0; }
+.phone-top { flex-wrap: wrap; }
+.coverage, .demo-tag { margin: 8px 0 0; color: #bcc7df; font-size: .8rem; }
+.coverage.low { color: #ffd289; }
+.demo-tag { color: #9ac0ff; font-weight: 700; }
+.gems { overflow-x: auto; }
+.gems li { flex: 1 0 44px; }
+.machine-note { margin: 10px 0 0; color: #c6cfe2; font-size: .8rem; }
+.detail-sheet { width: min(100%, 560px); max-width: 100%; max-height: 85dvh; margin: auto auto 0; padding: 0; border: 1px solid #293655; border-radius: 22px 22px 0 0; background: #141a2c; color: var(--text); overscroll-behavior: contain; }
+.detail-sheet[open] { animation: harmony-sheet-in .22s ease-out; }
+.detail-sheet::backdrop { background: rgb(4 7 15 / .7); }
+body:has(.detail-sheet[open]) { overflow: hidden; }
+@keyframes harmony-sheet-in { from { transform: translateY(36px); opacity: .35; } }
+.sheet-head { position: sticky; z-index: 1; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: #141a2c; color: #a9b5d3; font-size: .75rem; font-weight: 700; letter-spacing: .08em; }
+.sheet-head button { min-height: 44px; padding: 0 14px; border: 1px solid #344365; border-radius: 12px; background: #1b2540; }
+.detail-sheet .detail { padding: 4px 16px max(16px, env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: transparent; box-shadow: none; animation: none; backdrop-filter: none; }
+@media (max-width: 520px) {
+  .layout { margin-top: 14px; }
+  .welcome .actions { display: grid; grid-template-columns: 1fr; }
+  .bar-right { gap: 8px; }
+  .btn-import { min-height: 44px; min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; }
+}
+#body .m:focus-visible { outline: none; stroke: #eef4ff; stroke-width: 2; }

@@ -6,7 +6,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n1 = x => x.toFixed(1);
 
-  const state = { rows: null, result: null, v: {}, selected: null, view: 'front', guide: {}, sim: {} };
+  const state = { demo: false, rows: null, result: null, v: {}, selected: null, view: 'front', guide: {}, sim: {} };
 
   /* ---------- Notificaciones Toast ---------- */
   function showToast(msg, type = 'info') {
@@ -19,12 +19,18 @@
   }
 
   /* ---------- Historial ---------- */
-  function saveHistory() {
+  async function saveHistory(csv) {
     if (!state.result) return;
     const bw = bodyweight();
     const entry = Ranks.exportSummary ? Ranks.exportSummary(state.result, bw) : null;
     if (!entry) return;
+    if (globalThis.crypto?.subtle) {
+      const bytes = new TextEncoder().encode(csv.replace(/\r\n/g, '\n').trim());
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      entry.source = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+    }
     let hist = []; try { hist = JSON.parse(localStorage.getItem('ranks-history') || '[]'); } catch(_) {}
+    if (entry.source && hist.some(h => h.source === entry.source)) return;
     hist.push(entry);
     if (hist.length > 50) hist = hist.slice(-50);
     try { localStorage.setItem('ranks-history', JSON.stringify(hist)); } catch(_) {}
@@ -33,11 +39,11 @@
     const el = document.querySelector('#historyList'); if (!el) return;
     const histSec = document.querySelector('#history');
     let hist = []; try { hist = JSON.parse(localStorage.getItem('ranks-history') || '[]'); } catch(_) {}
-    if (!hist.length) { if (histSec) histSec.hidden = true; return; }
+    if (state.demo || !hist.length) { if (histSec) histSec.hidden = true; return; }
     if (histSec) histSec.hidden = false;
     el.innerHTML = hist.slice().reverse().slice(0, 10).map(h => {
       const d = Ranks.formatDate ? Ranks.formatDate(h.date) : new Date(h.date).toLocaleDateString();
-      return '<div class="history-item"><span class="date">' + esc(d) + '</span><span class="rank" style="color:' + (TIERS.find(t=>t.name===h.globalTier)||TIERS[0]).color + '">' + esc(h.globalTier) + ' · ' + h.global + '</span><span>Sim: ' + (h.symmetry != null ? h.symmetry + '%' : '–') + '</span></div>';
+      return '<div class="history-item"><span class="date">' + esc(d) + '</span><span class="rank" style="color:' + (TIERS.find(t=>t.name===(h.globalTier === 'Top 1%' ? 'Élite' : h.globalTier))||TIERS[0]).color + '">' + esc(h.globalTier === 'Top 1%' ? 'Élite' : h.globalTier) + ' · ' + h.global + '</span><span>Sim: ' + (h.symmetry != null ? h.symmetry + '%' : '–') + '</span></div>';
     }).join('');
     renderProgressChart(hist);
   }
@@ -102,7 +108,7 @@
       <path d="${SHAPES[t.id]}" fill="#000" opacity=".16" transform="translate(0 7) scale(1 .42) translate(0 -2)" style="clip-path:inset(0)"/>
       ${t.id === 'maestro' ? '' : `<path d="${STAR}" fill="#fff" opacity=".92"/>`}</svg>`;
   };
-  const tierLabel = i => (TIERS[i].id === 'top1' ? 'TOP 1%' : `${TIERS[i].name.toUpperCase()} (${TIERS[i].top}%)`);
+  const tierLabel = i => TIERS[i].name.toUpperCase();
 
   /* ---------- Figura Anatómica Esculpida (mitad derecha; la izquierda se espeja) ---------- */
   const SHOULDER_FRONT = 'M 154 74 C 168 73 186 84 188 98 C 189 108 183 118 174 122 C 167 114 162 102 157 88 Z';
@@ -198,16 +204,23 @@
   function renderGems() {
     const cur = state.result ? state.sum.overall.tier : -1;
     $('#gems').innerHTML = TIERS.map((t, i) =>
-      `<li class="${i === cur ? 'cur' : ''}" style="--c:${t.color}">${gem(t.id, 28)}<span>${t.id === 'top1' ? 'TOP 1%' : t.top + '%'}</span></li>`).join('');
+      `<li class="${i === cur ? 'cur' : ''}" style="--c:${t.color}">${gem(t.id, 28)}<span>${t.name}</span></li>`).join('');
   }
 
   function renderBody() {
     const svg = $('#body');
     svg.innerHTML = bodySVG(state.view);
+    const keyboardTargets = new Set();
     svg.querySelectorAll('.m').forEach(el => {
       const id = el.dataset.m, v = state.v[id];
       if (v) { el.style.fill = TIERS[v.tier].color; el.style.setProperty('--c', TIERS[v.tier].color); }
       if (id === state.selected) el.classList.add('sel');
+      if (state.result && !keyboardTargets.has(id)) {
+        keyboardTargets.add(id);
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('aria-label', v ? `${MUSCLES[id]}, ${TIERS[v.tier].name}` : `${MUSCLES[id]}, sin datos`);
+      } else el.setAttribute('aria-hidden', 'true');
       const t = document.createElementNS('http://www.w3.org/2000/svg', 'title');
       t.textContent = v ? `${MUSCLES[id]}: ${TIERS[v.tier].name}` : `${MUSCLES[id]}: sin datos`;
       el.appendChild(t);
@@ -237,7 +250,7 @@
 
   function renderBadges() {
     const vs = Object.values(state.v).filter(Boolean), out = [];
-    if (state.sum.symmetry >= 85) out.push('<span class="badge blue">Simétrico</span>');
+    if (state.sum.overall.count >= 6 && state.sum.symmetry >= 85) out.push('<span class="badge blue">Simétrico</span>');
     const up = vs.filter(v => !LOWER.has(v.id)), lo = vs.filter(v => LOWER.has(v.id));
     if (up.length && lo.length) {
       const d = up.reduce((a, v) => a + v.score, 0) / up.length - lo.reduce((a, v) => a + v.score, 0) / lo.length;
@@ -245,7 +258,7 @@
       else if (d <= -5) out.push('<span class="badge gold">Pierna &gt; Torso</span>');
     }
     const tops = vs.filter(v => v.tier === 7).length;
-    if (tops) out.push(`<span class="badge purple">Top 1%${tops > 1 ? ' ×' + tops : ''}</span>`);
+    if (tops) out.push(`<span class="badge purple">Élite${tops > 1 ? ' ×' + tops : ''}</span>`);
     $('#badges').innerHTML = out.join('');
   }
 
@@ -272,7 +285,8 @@
     $('#dPill').textContent = tierLabel(v.tier);
     $('#dName').textContent = MUSCLES[id];
     $('#dE1').textContent = `${n1(v.e1)} kg`;
-    $('#dRatio').textContent = `${v.ratio.toFixed(2)}x BW`;
+    $('#dRatio').textContent = `${v.ratio.toFixed(2)} × tu peso`;
+    $('#machineNote').hidden = !/machine|cable|polea|máquina/i.test(v.ex.name);
     $('#dTier').textContent = tierLabel(v.tier).replace(/^(\S+)/, s => s[0] + s.slice(1).toLowerCase());
     $('#dNext').textContent = v.next ? `Faltan +${n1(v.next.delta)} kg e1RM para ${TIERS[v.next.tier].name}` : 'Rango máximo alcanzado';
     $('#dBar').style.width = `${Math.round(v.frac * 100)}%`;
@@ -308,7 +322,9 @@
     $('#app').classList.toggle('empty', !has);
     $('#welcome').hidden = has; $('#detail').hidden = !has; $('#breakdown').hidden = !has;
     const bw = bodyweight();
-    $('#bwPill').textContent = `BW: ${n1(isFinite(bw) ? bw : 0)} kg`;
+    $('#demoTag').hidden = !has || !state.demo;
+    $('#coverage').hidden = !has;
+    $('#bwPill').textContent = `Peso: ${n1(isFinite(bw) ? bw : 0).replace('.', ',')} kg`;
     computeViews();
     renderGems();
     const pill = $('#globalPill');
@@ -320,6 +336,9 @@
     }
     const o = state.sum.overall;
     pill.classList.add('on'); pill.style.setProperty('--c', TIERS[o.tier].color);
+    const coverage = $('#coverage');
+    coverage.classList.toggle('low', o.count < 6);
+    coverage.textContent = `${o.count} de ${o.total} grupos evaluados${o.count < 6 ? ' · Cobertura baja' : ''}`;
     pill.textContent = `GLOBAL: ${TIERS[o.tier].name}`;
     $('#symVal').textContent = state.sum.symmetry != null ? state.sum.symmetry + '%' : '–';
     renderBody(); renderCallouts(); renderBadges(); renderBreakdown(); renderDetail(fillInputs); renderTable();
@@ -331,7 +350,12 @@
   function recompute() {
     if (!state.rows) return;
     const bw = bodyweight();
-    if (!(bw >= 30 && bw <= 250)) { showError('Indica un peso corporal entre 30 y 250 kg.'); return; }
+    if (!(bw >= 30 && bw <= 250)) {
+      state.result = null;
+      showError('Indica un peso corporal entre 30 y 250 kg.');
+      renderAll();
+      return;
+    }
     showError('');
     const sex = $('#sex').value;
     state.result = analyse(state.rows, { bodyweight: bw, sex, days: +$('#period').value });
@@ -351,13 +375,14 @@
     renderAll();
   }
 
-  function useCSV(text) {
+  function useCSV(text, { demo = false } = {}) {
+    state.demo = demo;
     try { state.rows = loadHevy(text); } catch (e) { state.rows = null; state.result = null; showError(e.message); renderAll(); return; }
     state.guide = {}; state.selected = null;
     recompute();
-    saveHistory();
     renderHistory();
-    showToast('CSV importado: ' + (state.result ? state.result.exercises.length + ' ejercicios, ' + state.result.sets + ' series' : 'sin datos'), state.result ? 'success' : 'error');
+    if (!demo && state.result) saveHistory(text).then(renderHistory).catch(() => {});
+    showToast((demo ? 'Demo: ' : 'CSV importado: ') + (state.result ? state.result.exercises.length + ' ejercicios, ' + state.result.sets + ' series' : 'sin datos'), state.result ? 'success' : 'error');
   }
 
   /* ---------- Datos de ejemplo (distintos cada vez) ---------- */
@@ -389,7 +414,11 @@
   /* ---------- Eventos ---------- */
   async function readFile(f) { if (f) useCSV(await f.text()); }
   $('#file').addEventListener('change', async e => { await readFile(e.target.files[0]); e.target.value = ''; });
-  $('#demo').addEventListener('click', () => useCSV(demoCSV()));
+  document.querySelectorAll('[data-import]').forEach(button => button.addEventListener('click', () => $('#file').click()));
+  $('#demo').addEventListener('click', () => {
+    useCSV(demoCSV(), { demo: true });
+    if (state.result) $('#globalPill').focus();
+  });
 
   let depth = 0; const veil = $('#veil');
   addEventListener('dragenter', e => { e.preventDefault(); depth++; veil.classList.add('on'); });
@@ -405,13 +434,41 @@
     renderBody();
   }));
 
-  function select(id) {
-    state.selected = id;
-    if (window.innerWidth <= 1020) { const det = document.querySelector('#detail'); if (det) det.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-    renderAll(true);
+  const compact = matchMedia('(max-width: 760px)');
+  const sheet = $('#detailSheet');
+  const detail = $('#detail');
+  let sheetReturn = null;
+  function restoreDetail() {
+    if (detail.parentElement === sheet) $('#detailSlot').after(detail);
   }
-  $('#body').addEventListener('click', e => { const m = e.target.closest('.m'); if (m && state.result) select(m.dataset.m); });
-  $('#gridM').addEventListener('click', e => { const b = e.target.closest('.mbtn'); if (b) select(b.dataset.m); });
+  $('#closeSheet').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('close', () => {
+    restoreDetail();
+    const [selector, id] = sheetReturn || [];
+    if (selector) document.querySelector(`${selector}[data-m="${id}"]`)?.focus({ preventScroll: true });
+    sheetReturn = null;
+  });
+  compact.addEventListener('change', () => { if (!compact.matches && sheet.open) sheet.close(); });
+  function select(id, selector) {
+    state.selected = id;
+    renderAll(true);
+    if (compact.matches && selector && !sheet.open) {
+      sheetReturn = [selector, id];
+      sheet.append(detail);
+      sheet.showModal();
+    } else if (!compact.matches) {
+      $('#detailUpdate').textContent = 'Ficha de ' + MUSCLES[id];
+    }
+  }
+  $('#body').addEventListener('click', e => { const m = e.target.closest('.m'); if (m && state.result) select(m.dataset.m, '#body .m[role="button"]'); });
+  $('#body').addEventListener('keydown', e => {
+    const m = e.target.closest('.m[role="button"]');
+    if (!m || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    select(m.dataset.m, '#body .m[role="button"]');
+    if (!sheet.open) document.querySelector(`#body .m[role="button"][data-m="${m.dataset.m}"]`)?.focus();
+  });
+  $('#gridM').addEventListener('click', e => { const b = e.target.closest('.mbtn'); if (b) select(b.dataset.m, '#gridM .mbtn'); });
 
   $('#dGuide').addEventListener('change', e => { state.guide[state.selected] = e.target.value; delete state.sim[state.selected]; renderAll(true); });
   function onSim() {
@@ -429,9 +486,11 @@
   if (exportBtn) exportBtn.addEventListener('click', () => {
     if (!state.result) { showToast('Importa un CSV primero', 'error'); return; }
     const s = state.sum, bw = bodyweight();
-    let text = '🏋️ Symmetry Rank Engine\n';
+    let text = '🏋️ Harmony Club\n';
     text += '━━━━━━━━━━━━━━━━━━━━━━\n';
     text += 'Global: ' + TIERS[s.overall.tier].name + ' (' + Math.round(s.overall.score) + '/100)\n';
+    text += `Cobertura: ${s.overall.count}/${s.overall.total} grupos\n`;
+    if (state.demo) text += 'Datos de ejemplo\n';
     text += 'Simetría: ' + (s.symmetry != null ? s.symmetry + '%' : '–') + '\n';
     text += 'BW: ' + bodyweight() + ' kg\n';
     text += '━━━━━━━━━━━━━━━━━━━━━━\n';
@@ -443,12 +502,11 @@
   });
 
   document.addEventListener('keydown', e => {
-    if (!state.result) return;
+    if (!state.result || sheet.open || e.target.closest('input, select, textarea, button, [contenteditable]')) return;
     const keys = Object.keys(MUSCLES);
     const idx = keys.indexOf(state.selected);
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); select(keys[(idx + 1) % keys.length]); }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); select(keys[(idx - 1 + keys.length) % keys.length]); }
-    else if (e.key === 'Escape') { state.selected = null; renderAll(true); }
   });
 
   /* ---------- SVG Tooltip ---------- */

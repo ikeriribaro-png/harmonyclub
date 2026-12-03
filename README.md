@@ -1,10 +1,10 @@
-# Rangos de fuerza desde Hevy
+# Harmony Club · Tu mapa de fuerza
 
-Web estática inspirada en el sistema de rangos de Symmetry. Subes el CSV que exporta **Hevy** y te devuelve un rango por grupo muscular (Bronce → Plata → Oro → Platino → Diamante → Simétrico → Top 1%), un rango general y un índice de simetría.
+Web estática inspirada en el sistema de rangos de Symmetry. Subes el CSV que exporta **Hevy** y te devuelve un rango por grupo muscular (Bronce → Plata → Oro → Rubí → Esmeralda → Diamante → Maestro → Élite), un rango general y un índice de simetría.
 
 Todo se calcula en el navegador: el CSV no sale de tu dispositivo.
 
-> Proyecto de aficionado. No está afiliado a Symmetry ni a Hevy, y los rangos son una estimación, no una medición oficial.
+> Proyecto de aficionado. No está afiliado a Symmetry ni a Hevy, y los rangos son orientativos, no percentiles de una población real ni mediciones oficiales.
 
 ## Publicarlo en GitHub Pages
 
@@ -23,22 +23,22 @@ En Hevy: **Perfil → Ajustes → Exportar datos → Exportar entrenamientos**. 
 
 1. Se descartan las series de calentamiento y las que tienen más de 30 repeticiones.
 2. Para cada ejercicio se toma el mejor 1RM estimado con la fórmula de Epley (las repeticiones se limitan a 12 para no inflar la estimación).
-3. Se divide entre tu peso corporal y entre el coeficiente `k` del ejercicio, que indica lo difícil que es respecto al press banca con barra (`k = 1`). El resultado se compara con una curva de percentiles estimados (`ANCHORS` en `ranks.js`) que va de 0 a 100.
+3. Se divide entre tu peso corporal y entre el coeficiente `k` del ejercicio, que indica lo difícil que es respecto al press banca con barra (`k = 1`). El resultado se compara con una escala orientativa de fuerza relativa (`ANCHORS` en `ranks.js`) que va de 0 a 100.
 4. Cada músculo se puntúa con su **ejercicio guía**: el mejor puntuado entre los que tienen al menos 3 series. Puedes cambiarlo en el desplegable de la tarjeta de detalle.
-5. El rango se asigna por percentil estimado:
+5. El rango se asigna por puntuación orientativa:
 
-| Rango | Top | Percentil mínimo |
-|---|---|---|
-| Bronce | 80% | 0 |
-| Plata | 60% | 40 |
-| Oro | 40% | 60 |
-| Rubí | 30% | 70 |
-| Esmeralda | 20% | 80 |
-| Diamante | 10% | 90 |
-| Maestro | 5% | 95 |
-| Top 1% | 1% | 99 |
+| Rango | Puntuación mínima |
+|---|---:|
+| Bronce | 0 |
+| Plata | 40 |
+| Oro | 60 |
+| Rubí | 70 |
+| Esmeralda | 80 |
+| Diamante | 90 |
+| Maestro | 95 |
+| Élite | 99 |
 
-6. El **rango global** es la media de los músculos con datos. El **índice de simetría** baja cuanto más se separan unos músculos de otros (100 menos 1,5 veces la desviación típica de las puntuaciones). Con 85 o más aparece la insignia "Simétrico".
+6. El **rango global** es la media de los grupos musculares con datos. Se muestra la cobertura y se avisa si hay menos de 6 de 12 grupos evaluados. El **índice de simetría** baja cuanto más se separan unos músculos de otros (100 menos 1,5 veces la desviación típica de las puntuaciones). Con un índice de 85 o más y al menos seis grupos evaluados aparece la insignia «Simétrico».
 7. La tarjeta de detalle incluye un **simulador**: cambia la carga y las repeticiones y verás al momento cómo cambian el e1RM, el rango del músculo, el global y la simetría. El botón "Restablecer" vuelve a tu mejor serie real.
 
 Para mujeres, los umbrales se multiplican por 0,62 (tren superior) y 0,8 (tren inferior). Los ejercicios con peso corporal (dominadas) suman tu peso al lastre.
@@ -54,8 +54,8 @@ Para mujeres, los umbrales se multiplican por 0,62 (tren superior) y 0,8 (tren i
 
 Todo lo ajustable está al principio de `ranks.js`:
 
-- `TIERS`: nombres, colores y percentil de cada rango.
-- `ANCHORS`: curva de ratio de fuerza a percentil.
+- `TIERS`: nombres, colores y puntuación mínima de cada rango.
+- `ANCHORS`: curva de ratio de fuerza a puntuación.
 - `EX`: ejercicio → `[músculo, k, usaPesoCorporal]`. Añade tus ejercicios aquí.
 - `FEMALE_FACTOR`: factores para mujeres.
 

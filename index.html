@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Symmetry · Rank Engine desde tu CSV de Hevy</title>
+  <title>Harmony Club · Tu mapa de fuerza</title>
   <meta name="description" content="Importa tu CSV de Hevy y descubre tu rango de fuerza por grupo muscular. Todo se calcula en tu navegador.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,18 +19,18 @@
           <path d="M18 8.5 26 13v10l-8 4.5L10 23V13Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
           <path d="M14 15.5c2-1.6 5-1.2 8 .6M14 20.5c3 1.8 6 2.2 8 .6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <span class="brand-name">Symmetry</span>
-        <span class="pill-eng">RANK ENGINE</span>
+        <span class="brand-name">Harmony Club</span>
+        <span class="pill-eng">MAPA DE FUERZA</span>
       </div>
       <div class="bar-right">
         <div class="toggle" role="group" aria-label="Vista del cuerpo">
           <button type="button" data-view="front" aria-pressed="true">Frontal</button>
           <button type="button" data-view="back" aria-pressed="false">Posterior</button>
         </div>
-        <label class="btn-import" for="file">
+        <button class="btn-import" type="button" aria-label="Importar CSV de Hevy" data-import>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
           <span>Importar CSV Hevy</span>
-        </label>
+        </button>
         <input id="file" class="sr" type="file" accept=".csv,text/csv">
       </div>
     </div>
@@ -40,14 +40,16 @@
     <!-- ===== Tarjeta tipo móvil ===== -->
     <section class="phone" id="phone" aria-label="Mapa muscular">
       <div class="phone-top">
-        <span class="phone-title">Symmetry</span>
-        <span class="pill-global" id="globalPill" style="--c:#3f6dff">GLOBAL: –</span>
-        <span class="pill-bw" id="bwPill">BW: 78.0 kg</span>
+        <span class="phone-title">Tu mapa</span>
+        <span class="pill-global" id="globalPill" tabindex="-1" style="--c:#3f6dff">GLOBAL: –</span>
+        <span class="pill-bw" id="bwPill">Peso: 78,0 kg</span>
       </div>
+      <p class="coverage" id="coverage" aria-live="polite" hidden></p>
+      <p class="demo-tag" id="demoTag" hidden>Datos de ejemplo</p>
       <ol class="gems" id="gems" aria-label="Rangos"></ol>
 
       <div class="figure">
-        <svg id="body" viewBox="0 0 240 480" role="img" aria-label="Figura humana con cada músculo coloreado según su rango"></svg>
+        <svg id="body" viewBox="0 0 240 480" role="group" aria-label="Figura humana con cada músculo coloreado según su rango"></svg>
         <div class="co tl" id="coTL"></div>
         <div class="co tr" id="coTR"></div>
         <div class="co bl" id="coBL"></div>
@@ -84,15 +86,21 @@
       </section>
 
       <section class="card welcome" id="welcome">
-        <h2>EMPIEZA AQUÍ</h2>
-        <p>Importa el CSV que exporta Hevy (<em>Perfil → Ajustes → Exportar datos</em>) o arrástralo a cualquier parte de la página. Todo se calcula en tu navegador: el archivo no se sube a ningún sitio.</p>
+        <p class="eyebrow">TU MAPA DE FUERZA</p>
+        <h1>¿Qué grupos musculares llevas más fuertes?</h1>
+        <p>Importa tu historial de Hevy para descubrir tu rango y lo que te falta para subir. Tu archivo no sale del navegador.</p>
         <div class="actions">
-          <label class="btn-primary" for="file">Importar CSV Hevy</label>
-          <button type="button" class="btn-ghost" id="demo">Probar con datos de ejemplo</button>
+          <button type="button" class="btn-primary" data-import>Importar mi CSV</button>
+          <button type="button" class="btn-ghost" id="demo">Probar demo</button>
         </div>
+        <details class="export-help">
+          <summary>¿Dónde encuentro mi CSV?</summary>
+          <p>En Hevy: Perfil → Ajustes → Exportar datos → Exportar entrenamientos.</p>
+        </details>
       </section>
 
-      <section class="card detail" id="detail" hidden aria-live="polite">
+      <div id="detailSlot" hidden></div>
+      <section class="card detail" id="detail" hidden>
         <div id="dBody">
           <div class="d-top">
             <div class="d-gem" id="dGem"></div>
@@ -117,9 +125,11 @@
             <label class="inp"><span>Repeticiones limpias</span>
               <input id="simR" type="number" inputmode="numeric" min="1" max="30" step="1"></label>
           </div>
+          <p class="machine-note" id="machineNote" hidden>Estimación orientativa: las cargas no son equivalentes entre máquinas.</p>
           <p class="d-note"><span id="dNote"></span> <button type="button" class="link" id="simReset" hidden>Restablecer</button></p>
         </div>
         <p id="dEmpty" class="d-empty" hidden></p>
+        <p id="detailUpdate" class="sr" role="status"></p>
       </section>
 
       <section class="card breakdown" id="breakdown" hidden>
@@ -141,6 +151,9 @@
     </div>
   </main>
 
+  <dialog class="detail-sheet" id="detailSheet" aria-label="Ficha muscular">
+    <div class="sheet-head"><span>FICHA MUSCULAR</span><button type="button" id="closeSheet" autofocus>Cerrar</button></div>
+  </dialog>
   <details class="all" id="allEx" hidden>
     <summary>Todos los ejercicios (<span id="exCount">0</span>)</summary>
     <div class="tablewrap">
@@ -153,7 +166,7 @@
   </details>
 
   <footer>
-    <p>Proyecto de aficionado inspirado en el sistema de rangos de Symmetry. No está afiliado a Symmetry ni a Hevy. Los rangos son una estimación a partir de tablas de fuerza relativa al peso corporal, no una medición oficial.</p>
+    <p>Proyecto de aficionado inspirado en el sistema de rangos de Symmetry. No está afiliado a Symmetry ni a Hevy. Los rangos se basan en una escala orientativa de fuerza relativa. No representan percentiles reales ni una medición oficial.</p>
   </footer>
 
   <div class="dropveil" id="veil">Suelta tu CSV de Hevy</div>

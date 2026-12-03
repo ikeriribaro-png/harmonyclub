@@ -13,7 +13,7 @@ const Ranks = (() => {
     { id: 'esmeralda', name: 'Esmeralda', min: 80, top: 20, color: '#1fb870' },
     { id: 'diamante',  name: 'Diamante',  min: 90, top: 10, color: '#2fa8f2' },
     { id: 'maestro',   name: 'Maestro',   min: 95, top: 5,  color: '#a97bff' },
-    { id: 'top1',      name: 'Top 1%',    min: 99, top: 1,  color: '#3f6dff' },
+    { id: 'top1',      name: 'Élite',    min: 99, top: 1,  color: '#3f6dff' },
   ];
 
   // Ratio (1RM estimado / peso corporal) del press banca de un hombre → percentil estimado.
