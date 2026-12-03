@@ -160,12 +160,25 @@
     top1: 'M12 1.8a10.2 10.2 0 1 0 0 20.4 10.2 10.2 0 0 0 0-20.4Z',
   };
   const STAR = 'M12 6.6l1.6 3.8 3.8 1.6-3.8 1.6L12 17.4l-1.6-3.8L6.6 12l3.8-1.6Z';
-  const gem = (tierId, size = 28) => {
+  let gemSerial = 0;
+  const gem = (tierId, size = 28, shineKey = '') => {
     const t = TIERS.find(x => x.id === tierId) || TIERS[0];
-    return `<svg class="gem" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="${SHAPES[t.id]}" fill="${t.color}" stroke="rgba(255,255,255,.6)" stroke-width="1" stroke-linejoin="round"/>
-      <path d="${SHAPES[t.id]}" fill="#000" opacity=".16" transform="translate(0 7) scale(1 .42) translate(0 -2)" style="clip-path:inset(0)"/>
-      ${t.id === 'maestro' ? '' : `<path d="${STAR}" fill="#fff" opacity=".92"/>`}</svg>`;
+    const shape = SHAPES[t.id];
+    const id = shineKey ? 'rank-gem-' + ++gemSerial : '';
+    return `<svg class="gem${shineKey ? ' rank-polished' : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"${shineKey ? ` data-rank-shine="${shineKey}:${tierId}" style="--shine:${t.color}"` : ''}>
+      ${shineKey ? `<defs>
+        <clipPath id="${id}-shape"><path d="${shape}"/></clipPath>
+        <linearGradient id="${id}-light" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".42" stop-color="#fff" stop-opacity=".22"/>
+          <stop offset=".56" stop-color="#fff" stop-opacity=".88"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+      </defs><path class="rank-halo" d="${shape}"/>` : ''}
+      <path d="${shape}" fill="${t.color}" stroke="rgba(255,255,255,.6)" stroke-width="1" stroke-linejoin="round"/>
+      <path d="${shape}" fill="#000" opacity=".16" transform="translate(0 7) scale(1 .42) translate(0 -2)" style="clip-path:inset(0)"/>
+      ${t.id === 'maestro' ? '' : `<path d="${STAR}" fill="#fff" opacity=".92"/>`}
+      ${shineKey ? `<g clip-path="url(#${id}-shape)"><rect class="rank-reflection" x="0" y="0" width="12" height="24" fill="url(#${id}-light)"/></g>` : ''}</svg>`;
   };
   const tierLabel = i => TIERS[i].name.toUpperCase();
 
@@ -296,15 +309,78 @@
   function renderGems() {
     const cur = state.result ? state.sum.overall.tier : -1;
     $('#gems').innerHTML = TIERS.map((t, i) =>
-      `<li class="${i === cur ? 'cur' : ''}" style="--c:${t.color}">${gem(t.id, 28)}<span>${t.name}</span></li>`).join('');
+      `<li class="${i === cur ? 'cur' : ''}" style="--c:${t.color}">${gem(t.id, 28, i === cur ? 'ladder' : '')}<span>${t.name}</span></li>`).join('');
+  }
+
+  /* A medal shines once when it comes into view, not on every keystroke. */
+  const rankMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const rankSeen = new Set();
+  let rankReady = false, rankFrame = 0;
+  const rankObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting || entry.intersectionRatio < .6 || !rankReady || rankMotion.matches || !entry.target.isConnected) continue;
+      const el = entry.target;
+      rankObserver.unobserve(el);
+      if (!rankSeen.has(el.dataset.rankShine)) {
+        rankSeen.add(el.dataset.rankShine);
+        el.classList.add('rank-spark');
+      }
+    }
+  }, { threshold: .6, rootMargin: '-58px 0px 0px 0px' }) : null;
+
+  function watchRankMedals() {
+    rankObserver?.disconnect();
+    cancelAnimationFrame(rankFrame);
+    if (!rankReady || !state.result || rankMotion.matches) return;
+    rankFrame = requestAnimationFrame(() => {
+      document.querySelectorAll('[data-rank-shine]').forEach(el => {
+        if (rankSeen.has(el.dataset.rankShine)) return;
+        if (rankObserver) rankObserver.observe(el);
+        else { rankSeen.add(el.dataset.rankShine); el.classList.add('rank-spark'); }
+      });
+    });
+  }
+
+  rankMotion.addEventListener('change', () => {
+    if (rankMotion.matches) watchRankMedals();
+    else if (!$('#body').classList.contains('scanning')) { enableRankShine(); watchRankMedals(); }
+  });
+
+  function enableRankShine(pulseMap = false) {
+    if (!state.result || rankMotion.matches || rankReady) return;
+    rankReady = true;
+    const ladder = $('#gems'), current = ladder.querySelector('.cur');
+    if (current && ladder.scrollWidth > ladder.clientWidth) {
+      ladder.scrollLeft += current.getBoundingClientRect().left - ladder.getBoundingClientRect().left - (ladder.clientWidth - current.offsetWidth) / 2;
+    }
+    if (pulseMap) {
+      const map = $('#body'), svg = 'http://www.w3.org/2000/svg';
+      const glow = document.createElementNS(svg, 'g');
+      glow.classList.add('rank-map-glow');
+      glow.setAttribute('aria-hidden', 'true');
+      map.querySelectorAll('.m.rated').forEach(zone => {
+        const path = document.createElementNS(svg, 'path');
+        path.setAttribute('d', zone.getAttribute('d'));
+        const transform = zone.parentElement.getAttribute('transform');
+        if (transform) path.setAttribute('transform', transform);
+        path.setAttribute('stroke', TIERS[state.v[zone.dataset.m].tier].color);
+        glow.append(path);
+      });
+      map.append(glow);
+      glow.addEventListener('animationend', () => glow.remove(), { once: true });
+    }
+    watchRankMedals();
   }
 
   let scanFrame = 0;
 
-  function endScan() {
+  function endScan(pulseMap = false) {
     cancelAnimationFrame(scanFrame);
     scanFrame = 0;
-    $('#body').classList.remove('scanning');
+    const map = $('#body');
+    const wasScanning = map.classList.contains('scanning');
+    map.classList.remove('scanning');
+    if (wasScanning) enableRankShine(pulseMap);
   }
 
   function placeScanInView(map) {
@@ -318,12 +394,11 @@
   }
 
   function scanMuscleMap() {
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    if (!state.result || motion.matches) return;
+    if (!state.result || rankMotion.matches) return;
     const map = $('#body');
     const beam = map.querySelector('.scan-sweep');
     const mask = map.querySelector('.scan-mask');
-    if (!beam || !mask) return;
+    if (!beam || !mask) return enableRankShine();
 
     // Keep the map neutral until the first visible frame, then move both SVG parts
     // using the same viewBox coordinate. CSS transforms inside clipPath can drift.
@@ -333,7 +408,7 @@
     let elapsed = 0;
     let positioned = false;
     function frame(now) {
-      if (motion.matches || !map.classList.contains('scanning')) return endScan();
+      if (rankMotion.matches || !map.classList.contains('scanning')) return endScan();
       if (document.visibilityState !== 'visible') {
         previous = null;
         positioned = false;
@@ -349,7 +424,7 @@
         mask.setAttribute('y', y);
         mask.setAttribute('height', height - y);
         beam.setAttribute('transform', `translate(0 ${y})`);
-        if (progress === 1) return endScan();
+        if (progress === 1) return endScan(true);
       }
       scanFrame = requestAnimationFrame(frame);
     }
@@ -380,7 +455,7 @@
   function callout(el, title, tierIdx, sub, cap) {
     const t = TIERS[tierIdx];
     el.style.setProperty('--c', t.color);
-    el.innerHTML = `<b>${title}</b><div class="row">${gem(t.id, 34)}<i></i></div><span>${esc(sub)}</span><em>${cap}</em>`;
+    el.innerHTML = `<b>${title}</b><div class="row">${gem(t.id, 34, `callout:${el.id}`)}<i></i></div><span>${esc(sub)}</span><em>${cap}</em>`;
   }
 
   function renderCallouts() {
@@ -417,7 +492,7 @@
     $('#gridM').innerHTML = Object.keys(MUSCLES).map(id => {
       const v = state.v[id], c = v ? TIERS[v.tier].color : '';
       return `<button type="button" class="mbtn ${id === state.selected ? 'sel' : ''}" data-m="${id}" style="--c:${c}">
-        ${v ? gem(TIERS[v.tier].id, 26) : '<svg class="gem" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#2c3342"/></svg>'}
+        ${v ? gem(TIERS[v.tier].id, 26, `breakdown:${id}`) : '<svg class="gem" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#2c3342"/></svg>'}
         <span><b>${MUSCLES[id]}</b><small>${v ? `${TIERS[v.tier].name} · ${v.ratio.toFixed(2)}x` : 'Sin datos'}</small></span></button>`;
     }).join('');
   }
@@ -432,7 +507,7 @@
     const t = TIERS[v.tier], card = $('#detail');
     card.style.setProperty('--c', t.color);
     card.style.setProperty('--c2', v.next ? TIERS[v.next.tier].color : t.color);
-    $('#dGem').innerHTML = gem(t.id, 52);
+    $('#dGem').innerHTML = gem(t.id, 52, `detail:${id}`);
     $('#dPill').textContent = tierLabel(v.tier);
     $('#dName').textContent = MUSCLES[id];
     $('#dE1').textContent = `${n1(v.e1)} kg`;
@@ -502,7 +577,8 @@
     renderGems();
     const pill = $('#globalPill');
     if (!has) {
-      pill.classList.remove('on'); pill.textContent = 'GLOBAL: –';
+      pill.classList.remove('on', 'rank-spark'); delete pill.dataset.rankShine; pill.textContent = 'GLOBAL: –';
+      watchRankMedals();
       $('#symVal').textContent = '–'; $('#badges').innerHTML = '';
       renderBody(); renderCallouts(); renderTable(); renderProgress();
       return;
@@ -517,9 +593,15 @@
       $('#quality').hidden = false;
       $('#quality').textContent = approx === 1 ? '1 guía con carga aproximada' : `${approx} guías con carga aproximada`;
     }
+    const globalKey = 'global:' + TIERS[o.tier].id;
+    if (pill.dataset.rankShine !== globalKey) {
+      pill.classList.remove('rank-spark');
+      pill.dataset.rankShine = globalKey;
+    }
     pill.textContent = `GLOBAL: ${TIERS[o.tier].name}`;
     $('#symVal').textContent = state.sum.symmetry != null ? state.sum.symmetry + '%' : '–';
     renderBody(); renderCallouts(); renderBadges(); renderBreakdown(); renderDetail(fillInputs); renderTable();
+    watchRankMedals();
   }
 
   /* ---------- Cálculo ---------- */
@@ -544,7 +626,7 @@
     return false;
   }
 
-  function recompute() {
+  function recompute(reveal = true) {
     if (!state.rows) return;
     const bw = bodyweight();
     if (!validateWeight(true)) {
@@ -573,15 +655,21 @@
     }
     renderAll();
     renderProgress();
+    if (reveal) enableRankShine();
   }
 
   function useCSV(text, { demo = false } = {}) {
+    endScan();
+    rankReady = false;
+    rankSeen.clear();
+    $('#globalPill').classList.remove('rank-spark');
+    watchRankMedals();
     state.demo = demo;
     state.demoOverrides = Object.create(null);
     state.progressExercise = '';
     try { state.rows = loadHevy(text); } catch (e) { state.rows = null; state.result = null; renderAll(); showError(e.message); renderClassifier(); renderHistory(); return; }
     state.guide = {}; state.selected = null;
-    recompute();
+    recompute(false);
     renderClassifier();
     renderHistory();
     scanMuscleMap();
@@ -662,6 +750,9 @@
       sheetReturn = [selector, id];
       sheet.append(detail);
       sheet.showModal();
+      const medal = $('#dGem [data-rank-shine]');
+      if (medal) rankSeen.delete(medal.dataset.rankShine);
+      watchRankMedals();
     } else if (!compact.matches) {
       $('#detailUpdate').textContent = 'Ficha de ' + MUSCLES[id];
     }
