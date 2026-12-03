@@ -581,6 +581,33 @@
     $('#unknown').textContent = notes.join(' ');
   }
 
+  let oreRevealAnimation = null;
+  const reduceOreMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function updateRankOre(tier = null) {
+    const field = $('#rankOre');
+    if ((field.dataset.rank || null) === (tier?.id || null)) return;
+    oreRevealAnimation?.cancel();
+    oreRevealAnimation = null;
+    if (!tier) {
+      delete field.dataset.rank;
+      field.style.removeProperty('--rank-ore-color');
+      return;
+    }
+    field.style.setProperty('--rank-ore-color', tier.color);
+    field.dataset.rank = tier.id;
+    if (!reduceOreMotion.matches) {
+      // The separate inner layer keeps pulsing after this one-time reveal.
+      oreRevealAnimation = $('#rankOreReveal').animate?.([
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: .19 },
+        { opacity: 1, offset: 1 },
+      ], { duration: 1100, easing: 'cubic-bezier(.27, 0, .23, 1)' });
+    }
+  }
+  reduceOreMotion.addEventListener?.('change', event => {
+    if (event.matches) oreRevealAnimation?.cancel();
+  });
+
   function renderAll(fillInputs = true) {
     const has = !!state.result;
     $('#app').classList.toggle('empty', !has);
@@ -607,6 +634,7 @@
     renderGems();
     const pill = $('#globalPill');
     if (!has) {
+      updateRankOre();
       pill.classList.remove('on', 'rank-spark'); delete pill.dataset.rankShine; pill.textContent = 'GLOBAL: –';
       watchRankMedals();
       $('#symVal').textContent = '–'; $('#badges').innerHTML = '';
@@ -614,6 +642,7 @@
       return;
     }
     const o = state.sum.overall;
+    updateRankOre(TIERS[o.tier]);
     pill.classList.add('on'); pill.style.setProperty('--c', TIERS[o.tier].color);
     const coverage = $('#coverage');
     coverage.classList.toggle('low', o.count < 6);
@@ -689,6 +718,7 @@
   }
 
   function useCSV(text, { demo = false } = {}) {
+    updateRankOre();
     endScan();
     rankReady = false;
     rankSeen.clear();
