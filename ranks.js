@@ -133,6 +133,102 @@ const Ranks = (() => {
     'Standing Calf Raise (Smith)': ['gemelos', 1.4],
     'Standing Calf Raise (Machine)': ['gemelos', 1.4],
   };
+  // Traducciones de ejercicios del catálogo de Hevy. No se asigna un
+  // coeficiente nuevo: cada alias usa el mismo criterio que su nombre en inglés.
+  const normalizeTitle = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .trim().toLowerCase().replace(/\s+/g, ' ');
+  const HEVY_ES = new Map([
+    ["Abdominal Corto (Con Peso Añadido)", "Crunch (Weighted)"],
+    ["Abdominal Corto (Máquina)", "Crunch (Machine)"],
+    ["Abdominal Corto en Banco Inclinado", "Decline Crunch"],
+    ["Abdominal Corto en Banco Inclinado (Con Peso Añadido)", "Decline Crunch (Weighted)"],
+    ["Aducción de Cadera (Máquina)", "Hip Adduction (Machine)"],
+    ["Aducción de Caderas", "Hip Adduction (Machine)"],
+    ["Aperturas (Mancuerna)", "Chest Fly (Dumbbell)"],
+    ["Cables Cruzados", "Cable Fly Crossovers"],
+    ["Cables Cruzados Bajos", "Low Cable Fly Crossovers"],
+    ["Curl de Bíceps (Barra)", "Bicep Curl (Barbell)"],
+    ["Curl de Bíceps (Cable)", "Bicep Curl (Cable)"],
+    ["Curl de Bíceps (Mancuerna)", "Bicep Curl (Dumbbell)"],
+    ["Curl de Bíceps Detrás de Espalda (Barra)", "Behind the Back Wrist Curl (Barbell)"],
+    ["Curl de Bíceps Inclinado (Mancuerna)", "Seated Incline Curl (Dumbbell)"],
+    ["Curl de Pierna Sentado", "Seated Leg Curl (Machine)"],
+    ["Curl de Piernas Acostado (Máquina)", "Lying Leg Curl (Machine)"],
+    ["Curl Invertido (Barra)", "Reverse Curl (Barbell)"],
+    ["Curl Martillo (Cable)", "Hammer Curl (Cable)"],
+    ["Curl Martillo (Mancuerna)", "Hammer Curl (Dumbbell)"],
+    ["Curl predicador (barra)", "Preacher Curl (Barbell)"],
+    ["Curl predicador (mancuerna)", "Preacher Curl (Dumbbell)"],
+    ["Curl predicador (máquina)", "Preacher Curl (Machine)"],
+    ["Dominada", "Pull Up"],
+    ["Dominada Supina (Con Peso Añadido)", "Chin Up (Weighted)"],
+    ["Dominadas Chin Up (Con Peso)", "Chin Up (Weighted)"],
+    ["Elevación de Gemelos de Pie (Máquina Smith)", "Standing Calf Raise (Smith)"],
+    ["Elevación de Gemelos Sentado", "Seated Calf Raise"],
+    ["Elevación Lateral (Cable)", "Lateral Raise (Cable)"],
+    ["Elevación Lateral (Máquina)", "Lateral Raise (Machine)"],
+    ["Elevacion Laterales (Cable)", "Lateral Raise (Cable)"],
+    ["Elevacion Laterales (Mancuerna)", "Lateral Raise (Dumbbell)"],
+    ["Empuje de Cadera (Máquina)", "Hip Thrust (Machine)"],
+    ["Empuje de Caderas (Barra)", "Hip Thrust (Barbell)"],
+    ["Extension de Pantorrilla (Máquina)", "Calf Extension (Machine)"],
+    ["Extensión de Pierna", "Leg Extension (Machine)"],
+    ["Extensión de Tríceps (Cable)", "Triceps Extension (Cable)"],
+    ["Extensión de Tríceps (Máquina)", "Triceps Extension (Machine)"],
+    ["Extensión de Tríceps a un Brazo (Cable)", "Single Arm Triceps Pushdown (Cable)"],
+    ["Extensión de Tríceps Atrás (Cable)", "Triceps Kickback (Cable)"],
+    ["Extensión de tríceps por encima de la cabeza (cable)", "Overhead Triceps Extension (Cable)"],
+    ["Impulso de Cadera (Máquina)", "Hip Thrust (Machine)"],
+    ["Jalón al Pecho (Cable)", "Lat Pulldown (Cable)"],
+    ["Jalón al Pecho (Máquina)", "Lat Pulldown (Machine)"],
+    ["Jalón con cuerda de brazos rectos", "Rope Straight Arm Pulldown"],
+    ["Jalón de Remo a Un Brazo", "Single Arm Cable Row"],
+    ["Jalón de Tríceps en Polea", "Triceps Pushdown"],
+    ["Mariposa (Pec Deck)", "Butterfly (Pec Deck)"],
+    ["Patada de Tríceps", "Triceps Kickback (Dumbbell)"],
+    ["Peso Muerto (Barra)", "Deadlift (Barbell)"],
+    ["Press de Banca - Agarre Cerrado (Barra)", "Bench Press - Close Grip (Barbell)"],
+    ["Press de Banca (Barra)", "Bench Press (Barbell)"],
+    ["Press de Banca Inclinado (Barra)", "Incline Bench Press (Barbell)"],
+    ["Press de Banca Inclinado (Mancuerna)", "Incline Bench Press (Dumbbell)"],
+    ["Press de Hombros (Mancuerna)", "Shoulder Press (Dumbbell)"],
+    ["Press de Hombros Sentado (Máquina)", "Seated Shoulder Press (Machine)"],
+    ["Press de Pecho (Máquina)", "Chest Press (Machine)"],
+    ["Press de Piernas", "Leg Press (Machine)"],
+    ["Press de Piernas Sentado", "Leg Press Horizontal (Machine)"],
+    ["Press Francés (Barra)", "Skullcrusher (Barbell)"],
+    ["Remo a Un Brazo (Cable)", "Single Arm Cable Row"],
+    ["Remo en T con Apoyo de Pecho", "Chest Supported T Bar Row"],
+    ["Remo Inclinado con Apoyo de Pecho (Mancuerna)", "Chest Supported Incline Row (Dumbbell)"],
+    ["Remo Iso-Lateral", "Iso-Lateral Row (Machine)"],
+    ["Remo Pendlay (Barra)", "Pendlay Row (Barbell)"],
+    ["Remo Sentado (Máquina)", "Seated Row (Machine)"],
+    ["Remo Sentado con Cable", "Seated Cable Row - Bar Grip"],
+    ["Remo Sentado con Cable - Agarre Abierto", "Seated Cable Row - Bar Wide Grip"],
+    ["Remo Sentado con Cable - Agarre Recto", "Seated Cable Row - Bar Grip"],
+    ["Sentadilla (Barra)", "Squat (Barbell)"],
+    ["Sentadilla (Máquina Smith)", "Squat (Smith Machine)"],
+    ["Sentadilla Hack (Máquina)", "Hack Squat (Machine)"],
+    ["Tirón a la Cara", "Face Pull"],
+    ["Tríceps con Polea", "Triceps Pushdown"],
+    ["Vuelos Posteriores (Máquina)", "Rear Delt Reverse Fly (Machine)"],
+    ["Vuelos Posteriores a Un Brazo (Cable)", "Reverse Fly Single Arm (Cable)"],
+  ].map(([label, english]) => [normalizeTitle(label), english]));
+
+  function canonicalExercise(name) {
+    return Object.hasOwn(EX, name) ? name : HEVY_ES.get(normalizeTitle(name)) ?? name;
+  }
+
+  function manualOverride(name, overrides) {
+    const value = Object.hasOwn(overrides, name) ? overrides[name] : null;
+    return value && Object.hasOwn(MUSCLES, value.muscle) ? value : null;
+  }
+
+  function exerciseKey(name, overrides) {
+    // A user correction applies to that exact CSV title, not other aliases.
+    return manualOverride(name, overrides) ? 'manual:' + name : 'auto:' + canonicalExercise(name);
+  }
+
   // Reglas para ejercicios que no están en la tabla (se evalúan en orden)
   const FALLBACK = [
     [/press.*shoulder|shoulder.*press|OHP|press militar/i, 'hombros', 0.6],
@@ -161,14 +257,15 @@ const Ranks = (() => {
   const catalogOrder = new Map(Object.keys(EX).map((name, i) => [name, i]));
   const isFreeWeight = name => /\b(barbell|dumbbell|kettlebell)\b/i.test(name);
   function lookup(name, overrides = {}) {
-    const override = Object.hasOwn(overrides, name) ? overrides[name] : null;
-    if (override && Object.hasOwn(MUSCLES, override.muscle)) {
+    const override = manualOverride(name, overrides);
+    if (override) {
       const row = Object.hasOwn(EX, override.reference) ? EX[override.reference] : null;
       if (row && row[0] === override.muscle) {
         return { muscle: override.muscle, k: row[1], bw: !!row[2], kind: 'manual', reference: override.reference };
       }
       return { muscle: override.muscle, k: null, bw: false, kind: 'unrated' };
     }
+    name = canonicalExercise(name);
     if (Object.hasOwn(EX, name)) {
       const [muscle, k, bw] = EX[name];
       return { muscle, k, bw: !!bw, kind: bw || isFreeWeight(name) ? 'standard' : 'equipment', reference: name };
@@ -201,8 +298,9 @@ const Ranks = (() => {
     const { cutoff } = periodBounds(rows, days);
     const info = lookup(name, overrides);
     const points = new Map();
+    const key = exerciseKey(name, overrides);
     for (const row of rows) {
-      if ((row.exercise_title || '').trim() !== name || !Number.isFinite(row._t) || (cutoff != null && row._t < cutoff)) continue;
+      if (exerciseKey((row.exercise_title || '').trim(), overrides) !== key || !Number.isFinite(row._t) || (cutoff != null && row._t < cutoff)) continue;
       const best = ratedSet(row, info, bodyweight);
       if (!best) continue;
       const date = new Date(row._t);
@@ -303,18 +401,19 @@ const Ranks = (() => {
       if (info.kind === 'unrated') { unrated.set(name, info.muscle); continue; }
       const candidate = ratedSet(r, info, bodyweight);
       if (!candidate) continue;
-      sets++; counts.set(name, (counts.get(name) || 0) + 1);
-      const b = best.get(name);
-      if (!b || candidate.e1rm > b.e1rm) best.set(name, candidate);
+      const key = exerciseKey(name, overrides);
+      sets++; counts.set(key, (counts.get(key) || 0) + 1);
+      const b = best.get(key);
+      if (!b || candidate.e1rm > b.series.e1rm) best.set(key, { name, series: candidate });
     }
 
     const exercises = [];
-    for (const [name, b] of best) {
+    for (const [key, { name, series: b }] of best) {
       const { muscle, k, bw, kind, reference } = b.info;
       const f = sex === 'f' ? (LOWER.has(muscle) ? FEMALE_FACTOR.lower : FEMALE_FACTOR.upper) : 1;
       const scale = k * f * bodyweight;
       const score = scoreFromRatio(b.e1rm / scale);
-      exercises.push({ name, muscle, kind, reference, bw, scale, sets: counts.get(name), best: b, score, tier: tierIndex(score) });
+      exercises.push({ name, muscle, kind, reference, bw, scale, sets: counts.get(key), best: b, score, tier: tierIndex(score) });
     }
     exercises.sort((a, c) => c.score - a.score);
 
@@ -322,7 +421,7 @@ const Ranks = (() => {
     const priority = { standard: 0, equipment: 1, manual: 2, guessed: 3 };
     const compareGuide = (a, b) => priority[a.kind] - priority[b.kind] ||
       Number(b.sets >= 3) - Number(a.sets >= 3) ||
-      (catalogOrder.get(a.name) ?? Infinity) - (catalogOrder.get(b.name) ?? Infinity) ||
+      (catalogOrder.get(canonicalExercise(a.name)) ?? Infinity) - (catalogOrder.get(canonicalExercise(b.name)) ?? Infinity) ||
       b.sets - a.sets || a.name.localeCompare(b.name);
     const muscles = {};
     for (const id of Object.keys(MUSCLES)) {
