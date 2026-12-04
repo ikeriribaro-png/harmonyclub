@@ -88,7 +88,11 @@ test('usa la media simple del top 3 por sesiones, no por series ni por récord',
   const b = m.topExercises[0];
   assert.equal(b.score, scoreFromRatio(72/b.scale));
   assert.equal(simulateMuscle(m,b,b.best.e1rm),m.score);
-  assert.equal(simulateMuscle(m,b,60),m.score);
+  const lower = m.score + (scoreFromRatio(60 / b.scale) - b.score) / 3;
+  assert.ok(Math.abs(simulateMuscle(m,b,60)-lower)<1e-9);
+  assert.ok(simulateMuscle(m,b,60) < m.score);
+  assert.equal(b.best.e1rm,72);
+  assert.equal(simulateMuscle(m,m.list.at(-1),90),m.score);
   const projected = m.score + (scoreFromRatio(90/b.scale)-b.score)/3;
   assert.ok(Math.abs(simulateMuscle(m,b,90)-projected)<1e-9);
 });
@@ -145,4 +149,18 @@ test('unifica las traducciones nuevas sin mezclar equipo ni puntuar variantes si
   const rows = data('Peso Muerto Rumano (Máquina Smith),50,4,2026-03-01,normal\nRomanian Deadlift (Smith Machine),55,4,2026-03-05,normal\nRomanian Deadlift (Barbell),60,4,2026-03-06,normal');
   assert.equal(analyse(rows, settings).exercises.length, 2);
   assert.deepEqual(exerciseProgress(rows, 'Romanian Deadlift (Smith Machine)', settings).map(p=>p.w), [50,55]);
+});
+
+
+test('distingue sesiones con el mismo minuto y excluye fechas imposibles de los filtros', () => {
+  const rows = loadHevy('title,exercise_title,weight_kg,reps,start_time,set_type\n' +
+    [`A,${bench},60,1,"30 abr 2026, 8:00",normal`,
+      `A,${bench},61,1,"30 abr 2026, 8:00",normal`,
+      `B,${bench},65,1,"30 Apr 2026, 8:00 AM",normal`,
+      `C,${bench},90,1,"31 abr 2026, 8:00",normal`,
+      `D,${bench},95,1,"1 may 2026, 25:00",normal`].join('\n'));
+  const all = analyse(rows, settings).muscles.pecho.top;
+  assert.equal(all.sessions,2);
+  assert.equal(all.best.w,65);
+  assert.equal(analyse(rows,{...settings,from:'2026-05-01',to:'2026-05-01'}).exercises.length,0);
 });

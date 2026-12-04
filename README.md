@@ -41,7 +41,7 @@ Se reconocen los nombres en español e inglés de los ejercicios compatibles. La
 | Élite | 99 |
 
 6. El **rango global** es la media de los grupos musculares con datos. Se muestra la cobertura y se avisa si hay menos de 6 de 12 grupos evaluados. El **índice de simetría** baja cuanto más se separan unos músculos de otros (100 menos 1,5 veces la desviación típica de las puntuaciones). Con un índice de 85 o más y al menos seis grupos evaluados aparece la insignia «Simétrico».
-7. La tarjeta de detalle incluye un **simulador**: prueba una marca nueva en uno de los ejercicios que cuentan. Si supera la mejor marca del periodo, verás el efecto en el promedio, el rango global y la simetría. El botón «Restablecer» vuelve a la marca original.
+7. La tarjeta de detalle incluye un **simulador**: prueba una marca nueva en uno de los ejercicios que cuentan. La simulación sustituye temporalmente una marca del top, al alza o a la baja, para calcular su efecto en el promedio, el rango global y la simetría. El botón «Volver a la original» elimina la simulación sin cambiar el CSV. Los periodos rápidos cuentan días desde la última fecha del CSV.
 
 Para mujeres, los umbrales se multiplican por 0,62 (tren superior) y 0,8 (tren inferior). Los ejercicios con peso corporal (dominadas) suman tu peso al lastre.
 

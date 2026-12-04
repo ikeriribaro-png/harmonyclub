@@ -431,15 +431,22 @@ const Ranks = (() => {
 
   const MONTHS = { ene: 0, jan: 0, feb: 1, mar: 2, abr: 3, apr: 3, may: 4, jun: 5, jul: 6, ago: 7, aug: 7, sep: 8, set: 8, oct: 9, nov: 10, dic: 11, dec: 11 };
   function parseDate(s) {
+    s = String(s ?? '').trim();
     if (!s) return null;
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return parseLocalDate(s);
     const m = /(\d{1,2})\s+([a-zñ]{3})[a-z]*\.?,?\s+(\d{4})/i.exec(s);
     if (m && MONTHS[m[2].toLowerCase()] !== undefined) {
       const time = /^(?:,|\s)\s*(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(am|pm))?/i.exec(s.slice(m.index + m[0].length));
-      const clock = time ? +time[1] : 0;
+      const clock = time ? +time[1] : 0, minute = +(time?.[2] || 0), second = +(time?.[3] || 0);
+      if (minute > 59 || second > 59 || (time?.[4] ? clock < 1 || clock > 12 : clock > 23)) return null;
       const hour = time?.[4] ? clock % 12 + (time[4].toLowerCase() === 'pm' ? 12 : 0) : clock;
-      return new Date(+m[3], MONTHS[m[2].toLowerCase()], +m[1], hour, +(time?.[2] || 0), +(time?.[3] || 0)).getTime();
+      const year = +m[3], month = MONTHS[m[2].toLowerCase()], day = +m[1];
+      const date = new Date(year, month, day, hour, minute, second);
+      return date.getFullYear() === year && date.getMonth() === month && date.getDate() === day
+        ? date.getTime() : null;
     }
+    const isoDay = /^(\d{4}-\d{2}-\d{2})(?=[T ])/i.exec(s);
+    if (isoDay && parseLocalDate(isoDay[1]) == null) return null;
     const d = Date.parse(s);
     return isNaN(d) ? null : d;
   }
@@ -450,7 +457,7 @@ const Ranks = (() => {
     if (!rows.length || need.some(c => !(c in rows[0]))) {
       throw new Error('No parece un export de Hevy: faltan las columnas exercise_title, weight_kg y reps.');
     }
-    rows.forEach(r => { r._t = parseDate(r.start_time); });
+    rows.forEach(r => { r._t = parseDate(r.start_time); r._end = parseDate(r.end_time); });
     return rows;
   }
 
@@ -479,7 +486,8 @@ const Ranks = (() => {
       if (info.kind === 'unrated') { unrated.set(name, info.muscle); continue; }
       const series = ratedSet(r, info, bodyweight);
       if (!series) continue;
-      const key = exerciseKey(name, overrides), session = Number.isFinite(r._t) ? r._t : null;
+      const key = exerciseKey(name, overrides);
+      const session = Number.isFinite(r._t) ? JSON.stringify([r._t, r._end, String(r.title ?? '').trim()]) : null;
       if (!record.has(key)) record.set(key, { name, best: series, bestDated: null, datedName: null, sessions: new Set(), sets: 0 });
       const e = record.get(key);
       if (series.e1rm > e.best.e1rm) { e.best = series; e.name = name; }
@@ -529,8 +537,10 @@ const Ranks = (() => {
 
   function simulateMuscle(muscle, exercise, newEstimate) {
     if (!Number.isFinite(newEstimate) || !muscle.topExercises.includes(exercise)) return muscle.score;
-    const change = Math.max(0, scoreFromRatio(newEstimate / exercise.scale) - exercise.score);
-    return Math.min(100, muscle.score + change / muscle.topExercises.length);
+    if (newEstimate <= 0) return muscle.score;
+    const total = muscle.topExercises.reduce((sum, item) =>
+      sum + (item === exercise ? scoreFromRatio(newEstimate / exercise.scale) : item.score), 0);
+    return total / muscle.topExercises.length;
   }
 
   function formatDate(ts) {
