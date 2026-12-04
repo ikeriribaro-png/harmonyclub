@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { analyse, loadHevy, lookup, exerciseProgress, scoreFromRatio, simulateMuscle } = require('../ranks');
+const { analyse, loadHevy, lookup, exerciseProgress, e1rm, scoreExercise, scoreFromRatio, simulateMuscle } = require('../ranks');
 const data = (body) => loadHevy('exercise_title,weight_kg,reps,start_time,set_type\n' + body);
 const bench = 'Bench Press (Barbell)', pec = 'Butterfly (Pec Deck)';
 const settings = { bodyweight: 78 };
@@ -163,4 +163,32 @@ test('distingue sesiones con el mismo minuto y excluye fechas imposibles de los 
   assert.equal(all.sessions,2);
   assert.equal(all.best.w,65);
   assert.equal(analyse(rows,{...settings,from:'2026-05-01',to:'2026-05-01'}).exercises.length,0);
+});
+
+test('el peso corporal cuenta de forma moderada y conserva la calibración a 78 kg', () => {
+  const rows = data(`${bench},90,1,2026-03-01,normal`);
+  const scores = [65, 78, 95].map(bodyweight => analyse(rows, { bodyweight }).muscles.pecho.top);
+  const old = [65, 78, 95].map(weight => scoreFromRatio(90 / weight));
+  assert.equal(scores[1].score, old[1]);
+  assert.ok(scores[0].score > scores[1].score && scores[1].score > scores[2].score);
+  assert.ok(scores[0].score - scores[2].score < (old[0] - old[2]) * .65);
+  assert.deepEqual(scores.map(ex => ex.best.e1rm), [90, 90, 90]);
+});
+
+test('dominadas sin lastre dan la misma puntuación con igual número de repeticiones', () => {
+  const rows = data('Pull Up,0,5,2026-03-01,normal');
+  const results = [55, 78, 105].map(bodyweight => analyse(rows, { bodyweight }).muscles.espalda.top);
+  assert.equal(results[1].score, scoreFromRatio(results[1].best.e1rm / (1.35 * 78)));
+  assert.ok(results.every(ex => Math.abs(ex.score - results[1].score) < 1e-8));
+  assert.ok(results[0].best.e1rm < results[2].best.e1rm);
+});
+
+test('el simulador y el historial aplican el mismo ajuste al peso y al lastre', () => {
+  const bodyweight = 95;
+  const original = analyse(data('Pull Up (Weighted),10,4,2026-03-01,normal'), {bodyweight}).muscles.espalda;
+  const changed = analyse(data('Pull Up (Weighted),15,7,2026-03-01,normal'), {bodyweight}).muscles.espalda;
+  const newEstimate = e1rm(bodyweight + 15, 7);
+  assert.equal(scoreExercise(original.top, newEstimate, 7), changed.top.score);
+  assert.equal(simulateMuscle(original, original.top, newEstimate, 7), changed.score);
+  assert.notEqual(changed.score, original.score);
 });

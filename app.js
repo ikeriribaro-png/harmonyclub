@@ -1,7 +1,7 @@
 /* app.js — interfaz. Depende de ranks.js (window.Ranks). */
 (() => {
   'use strict';
-  const { TIERS, MUSCLES, LOWER, EX, MAX_REPS, lookup, exerciseProgress, loadHevy, analyse, summary, e1rm, periodBounds, simulateMuscle, scoreFromRatio, tierIndex, formatDate, exportSummary } = Ranks;
+  const { TIERS, MUSCLES, LOWER, EX, MAX_REPS, lookup, exerciseProgress, loadHevy, analyse, summary, e1rm, periodBounds, simulateMuscle, scoreExercise, tierIndex, formatDate, exportSummary } = Ranks;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n1 = x => x.toFixed(1);
@@ -346,7 +346,7 @@
     const sim = state.sim[id];
     const w = sim ? sim.w : ex.best.w, reps = sim ? sim.reps : ex.best.reps;
     const e1 = sim ? e1rm(ex.bw ? bodyweight() + w : w, reps) : ex.best.e1rm;
-    const score = sim ? simulateMuscle(m, ex, e1) : m.score, tier = tierIndex(score);
+    const score = sim ? simulateMuscle(m, ex, e1, reps) : m.score, tier = tierIndex(score);
     let next = null, frac = 1;
     if (tier < TIERS.length - 1) {
       next = { tier: tier + 1, delta: Math.max(0, TIERS[tier + 1].min - score) };
@@ -619,7 +619,7 @@
       'Estimación orientativa: las cargas no son equivalentes entre máquinas.';
     $('#guideNote').textContent = labels[ex.kind];
     $('#dRankExercises').innerHTML = v.m.topExercises.map(e =>
-      `<li><span>${esc(e.name)}</span><small>${e.sessions ? e.sessions + (e.sessions === 1 ? ' sesión' : ' sesiones') : 'Sin fecha'}</small><small>${v.simulated && e === ex ? points(scoreFromRatio(v.e1 / ex.scale)) + ' pts (sim.)' : points(e.score) + ' pts'}</small></li>`).join('');
+      `<li><span>${esc(e.name)}</span><small>${e.sessions ? e.sessions + (e.sessions === 1 ? ' sesión' : ' sesiones') : 'Sin fecha'}</small><small>${v.simulated && e === ex ? points(scoreExercise(ex, v.e1, v.reps)) + ' pts (sim.)' : points(e.score) + ' pts'}</small></li>`).join('');
     $('#dTier').textContent = tierLabel(v.tier).replace(/^(\S+)/, s => s[0] + s.slice(1).toLowerCase());
     const gap = v.next && (v.next.delta < .1 ? 'menos de 0,1' : n1(v.next.delta));
     $('#dNext').textContent = v.next ? `Faltan ${gap} puntos para ${TIERS[v.next.tier].name}` : 'Rango máximo alcanzado';
