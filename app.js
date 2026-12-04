@@ -237,12 +237,66 @@
     'M142 417 C140 430 140 441 140 452 M141 458 Q152 458 159 461',
   ];
 
-  function bodySVG(view) {
+  // Custom geometry in the same 240 × 480 viewBox. Every plate keeps its muscle ID.
+  const FEMALE_FIGURE = {
+    shell: 'M120 45 C125 45 129 47 130 52 L131 60 C137 65 147 66 157 71 C167 74 176 82 177 94 C178 105 175 114 179 126 C184 141 183 153 186 165 C192 177 194 192 196 208 L197 217 C202 221 205 228 204 235 C203 241 199 244 195 241 L188 238 C185 235 183 229 184 224 C180 218 179 206 176 195 C172 182 170 176 169 166 C166 155 164 145 163 134 L157 113 C154 126 148 140 147 153 C146 167 151 177 157 187 C166 203 174 224 174 242 C175 262 169 278 164 295 C160 307 157 319 159 330 C164 345 167 357 165 371 C163 389 154 410 151 428 L150 443 C154 449 166 455 166 461 C165 469 150 469 136 468 C131 467 131 463 133 456 C135 446 135 438 133 428 C131 415 132 401 132 388 C131 371 130 359 134 345 C138 332 135 321 132 307 C129 292 126 280 124 264 C123 247 123 231 120 218 Z',
+    head: 'M120 10 C131 10 137 18 137 29 L135 39 C132 48 126 53 120 54 C114 53 108 48 105 39 L103 29 C103 18 109 10 120 10 Z',
+    mid: 'M117 47H123L124 208 120 219 116 208Z',
+    hair: {
+      bun: 'M113 12 C109 6 113 2 120 2 C127 2 131 6 127 12 Z',
+      front: 'M103 32 C98 24 102 13 109 10 C118 5 129 8 135 15 C139 20 139 28 136 33 C134 26 132 21 128 18 C121 24 113 28 106 28 L105 34 Z',
+      back: 'M104 17 C109 8 125 6 133 13 C140 19 139 31 135 40 C131 48 126 51 120 51 C114 51 108 48 105 40 C102 34 100 24 104 17 Z',
+    },
+    front: [
+      ['espalda', 'M121 55 C128 60 136 64 148 68 L151 72 C143 73 135 69 121 65 Z'],
+      ['pecho', 'M122 73 C130 71 143 73 150 78 C156 83 158 93 155 101 C151 111 137 117 123 113 C122 103 122 86 122 73 Z'],
+      ['abdomen', 'M122 118 C128 117 134 116 139 118 L138 133 C133 136 128 136 122 135 Z'],
+      ['abdomen', 'M122 139 C128 140 133 139 138 137 L136 152 C132 154 127 154 122 153 Z'],
+      ['abdomen', 'M122 157 C127 158 132 158 136 156 L136 171 C131 176 127 177 122 176 Z'],
+      ['abdomen', 'M122 180 C128 180 133 178 136 176 C134 188 130 198 122 205 Z'],
+      ['abdomen', 'M142 117 C147 115 152 112 155 108 C153 125 147 139 145 152 C143 166 146 179 151 188 C144 187 140 181 139 173 C139 150 143 131 142 117 Z'],
+      ['hombros', 'M154 74 C163 75 172 82 174 93 C177 105 173 115 168 120 C163 116 162 106 160 99 C158 88 154 82 151 78 Z'],
+      ['biceps', 'M165 121 C169 125 173 119 175 115 C176 128 181 140 181 149 C182 155 178 161 173 164 C169 159 167 147 166 139 C164 131 162 125 165 121 Z'],
+      ['antebrazo', 'M172 167 C176 170 182 168 184 165 C190 178 192 195 194 212 L187 216 C183 204 181 193 177 185 C175 178 173 172 172 167 Z'],
+      ['aductores', 'M124 216 C132 216 138 223 142 233 C146 252 144 274 134 296 C128 283 126 268 126 253 C126 240 126 228 124 216 Z'],
+      ['cuadriceps', 'M141 212 C147 207 157 207 162 215 C168 225 172 239 171 251 C169 270 162 291 157 309 L152 323 C148 309 150 293 149 274 C148 251 147 229 141 212 Z'],
+      ['cuadriceps', 'M147 266 C148 282 148 300 150 314 C149 321 146 326 142 323 C139 317 136 307 135 300 C140 288 144 276 147 266 Z'],
+      ['gemelos', 'M152 334 C159 339 163 354 162 369 C162 386 155 403 150 416 L148 428 C143 427 144 414 145 402 C147 381 147 359 152 334 Z'],
+      ['gemelos', 'M140 345 C144 343 147 350 145 363 C145 382 141 402 138 413 C135 406 134 396 134 385 C132 370 135 353 140 345 Z'],
+    ],
+    back: [
+      ['espalda', 'M122 55 C128 59 139 64 150 69 C146 74 143 81 140 89 C132 85 126 80 122 73 Z'],
+      ['espalda', 'M122 78 C127 84 134 88 139 92 C136 107 130 119 122 127 Z'],
+      ['espalda', 'M151 80 C155 90 159 103 158 117 C156 132 149 145 145 157 C140 162 130 166 122 168 L122 131 C134 126 140 110 142 97 C144 89 148 84 151 80 Z'],
+      ['hombros', 'M154 74 C163 75 172 82 174 93 C177 105 173 115 168 120 C163 116 162 106 160 99 C158 88 154 82 151 78 Z'],
+      ['triceps', 'M165 121 C169 125 173 119 175 114 C175 126 181 139 181 148 C182 157 178 162 173 165 C169 160 167 150 166 140 C165 132 162 126 165 121 Z'],
+      ['antebrazo', 'M172 167 C176 170 182 168 184 165 C190 178 192 195 194 212 L187 216 C183 204 181 193 177 185 C175 178 173 172 172 167 Z'],
+      ['gluteos', 'M122 173 C130 168 140 166 146 165 C149 177 157 185 161 198 C165 209 158 217 148 220 C138 223 129 219 122 213 Z'],
+      ['isquios', 'M147 224 C154 223 160 218 164 216 C169 227 172 242 171 254 C169 272 162 289 158 306 L151 323 C148 315 148 302 149 289 C151 269 149 242 147 224 Z'],
+      ['isquios', 'M124 218 C130 221 138 224 144 224 C147 245 148 264 146 282 C144 301 141 316 136 323 C132 316 131 304 129 291 C127 274 124 259 125 247 C126 235 125 224 124 218 Z'],
+      ['gemelos', 'M151 332 C159 337 163 351 162 366 C162 384 155 401 148 414 C146 402 149 389 148 376 C147 358 148 342 151 332 Z'],
+      ['gemelos', 'M144 338 C147 345 146 359 145 373 C144 387 141 401 138 412 C135 403 133 392 133 378 C132 360 134 346 144 338 Z'],
+    ],
+    frontLines: ['M129 81 C137 79 149 84 152 91', 'M126 124 L136 124 M126 145 L134 145 M126 165 L133 165',
+      'M170 130 C174 137 176 144 176 152', 'M179 175 C184 186 188 195 189 205', 'M156 221 C163 243 161 263 155 285', 'M156 348 C158 364 155 379 151 390'],
+    backLines: ['M126 65 C133 69 139 71 145 72', 'M150 97 C153 115 145 135 133 145',
+      'M129 183 C137 178 146 179 152 185', 'M155 232 C161 248 160 267 154 284', 'M156 347 C159 366 154 384 150 397', 'M170 128 C175 136 176 145 176 154'],
+    joints: ['M189 222 C193 218 197 221 200 225 M189 231 Q193 237 198 237',
+      'M138 329 Q146 325 154 329 M139 335 Q146 340 151 336',
+      'M143 417 C141 429 141 441 141 452 M141 458 Q152 458 159 461'],
+  };
+
+  function bodySVG(view, sex) {
     const back = view === 'back';
-    const zones = back ? BACK : FRONT;
-    const half = `<path class="figure-shell" d="${SILHOUETTE}"/>` +
+    const female = sex === 'f';
+    const figure = female ? FEMALE_FIGURE : {
+      shell: SILHOUETTE, head: HEAD, mid: 'M117 47H123L124 208 120 218 116 208Z',
+      front: FRONT, back: BACK, joints: JOINTS, frontLines: FRONT_LINES, backLines: BACK_LINES,
+    };
+    const zones = back ? figure.back : figure.front;
+    const half = `<path class="figure-shell" d="${figure.shell}"/>` +
       zones.map(([id, d]) => `<path class="m" data-m="${id}" d="${d}"/>`).join('') +
-      `<g class="figure-etch" aria-hidden="true">${[...JOINTS, ...(back ? BACK_LINES : FRONT_LINES)].map(d => `<path d="${d}"/>`).join('')}</g>`;
+      `<g class="figure-etch" aria-hidden="true">${[...figure.joints, ...(back ? figure.backLines : figure.frontLines)].map(d => `<path d="${d}"/>`).join('')}</g>`;
     const plates = zones.map(([,d]) => `<path d="${d}"/>`).join('');
     return `
       <defs>
@@ -263,10 +317,12 @@
         <path d="M53 63H37V79 M187 63H203V79 M37 409V425H53 M203 409V425H187" />
         <ellipse cx="120" cy="468" rx="76" ry="8"/><ellipse cx="120" cy="468" rx="53" ry="4"/>
       </g>
-      <path class="figure-mid" d="M117 47H123L124 208 120 218 116 208Z"/>
+      <path class="figure-mid" d="${figure.mid}"/>
       <g>${half}</g><g transform="translate(240 0) scale(-1 1)">${half}</g>
-      <path class="figure-head" d="${HEAD}"/>
-      <path class="figure-etch figure-face" d="${back ? 'M108 27 Q120 36 132 27 M113 46 Q120 50 127 46' : 'M106 24 Q120 16 134 24 M107 35 Q110 43 116 46 M124 46 Q130 43 133 35'}"/>
+      ${female ? `<path class="figure-hair" aria-hidden="true" d="${figure.hair.bun}"/>` : ''}
+      <path class="figure-head" d="${figure.head}"/>
+      ${female ? `<path class="figure-hair" aria-hidden="true" d="${back ? figure.hair.back : figure.hair.front}"/>` : ''}
+      <path class="figure-etch figure-face" d="${female ? (back ? 'M108 24 Q109 16 117 14 M131 19 Q134 28 130 38' : 'M108 25 Q116 23 125 17 M112 38 Q115 42 117 43 M123 43 Q127 41 129 37') : back ? 'M108 27 Q120 36 132 27 M113 46 Q120 50 127 46' : 'M106 24 Q120 16 134 24 M107 35 Q110 43 116 46 M124 46 Q130 43 133 35'}"/>
       <g class="figure-grain" pointer-events="none" aria-hidden="true">${plates}</g>
       <g class="figure-grain" transform="translate(240 0) scale(-1 1)" pointer-events="none" aria-hidden="true">${plates}</g>
       <g class="scan-effects" aria-hidden="true" pointer-events="none">
@@ -370,7 +426,8 @@
 
     const shape = zone => {
       const d = zone.getAttribute('d');
-      const transform = zone.parentElement.getAttribute('transform');
+      const transform = [zone.parentElement.getAttribute('transform'), zone.getAttribute('transform')]
+        .filter(Boolean).join(' ');
       return `d="${d}"${transform ? ` transform="${transform}"` : ''}`;
     };
     const effect = document.createElementNS(svg, 'g');
@@ -461,11 +518,25 @@
   function renderBody() {
     endScan();
     const svg = $('#body');
-    svg.innerHTML = bodySVG(state.view);
+    const sex = $('#sex').value;
+    svg.dataset.profile = sex;
+    svg.setAttribute('aria-label', `Figura ${sex === 'f' ? 'femenina' : 'masculina'} con cada músculo coloreado según su rango`);
+    svg.innerHTML = bodySVG(state.view, sex);
     const keyboardTargets = new Set();
-    svg.querySelectorAll('.m').forEach(el => {
+    const grain = svg.querySelectorAll('.figure-grain > path');
+    const neutral = svg.querySelectorAll('.scan-neutral path');
+    svg.querySelectorAll('.m').forEach((el, index) => {
       const id = el.dataset.m, v = state.v[id];
-      if (v) { el.classList.add('rated'); el.style.setProperty('--muscle', TIERS[v.tier].color); }
+      if (v) {
+        el.classList.add('rated');
+        el.style.setProperty('--muscle', TIERS[v.tier].color);
+        // Only the muscle plate grows, not the silhouette. Use each plate's own center.
+        const { x, y, width, height } = el.getBBox();
+        const cx = x + width / 2, cy = y + height / 2;
+        const scale = (0.84 + 0.23 * v.tier / (TIERS.length - 1)).toFixed(3);
+        const size = `translate(${cx} ${cy}) scale(${scale}) translate(${-cx} ${-cy})`;
+        for (const layer of [el, grain[index], neutral[index]]) layer.setAttribute('transform', size);
+      }
       if (id === state.selected) el.classList.add('sel');
       if (state.result && !keyboardTargets.has(id)) {
         keyboardTargets.add(id);
@@ -852,7 +923,7 @@
   addEventListener('drop', e => { e.preventDefault(); depth = 0; veil.classList.remove('on'); readFile(e.dataTransfer.files[0]); });
 
   $('#bw').addEventListener('input', () => { state.rows ? recompute() : validateWeight(); });
-  $('#sex').addEventListener('input', () => { if (state.rows) recompute(); });
+  $('#sex').addEventListener('input', () => { if (state.rows) recompute(); else renderBody(); });
 
   document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
     if (state.view === b.dataset.view) return;

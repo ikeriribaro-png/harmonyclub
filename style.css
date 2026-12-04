@@ -156,6 +156,7 @@ body { isolation: isolate; }
 #body .figure-shell { fill: url(#shellTint); stroke: #7288ad; stroke-width: .8; stroke-linejoin: round; }
 #body .figure-head { fill: url(#headTint); stroke: #819abf; stroke-width: .85; }
 #body .figure-mid { fill: #26334b; }
+#body .figure-hair { fill: #202b42; stroke: #7288ad; stroke-width: .8; stroke-linejoin: round; pointer-events: none; }
 #body .figure-etch { pointer-events: none; fill: none; stroke: #e6f4ff; stroke-width: .75; opacity: .43; stroke-linecap: round; }
 #body .figure-face { opacity: .29; }
 #body .figure-grain { fill: url(#plateGrain); opacity: .55; }
