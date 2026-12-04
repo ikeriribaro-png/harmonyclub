@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=figure-profile-1">
+  <link rel="stylesheet" href="style.css?v=welcome-and-marks-1">
 </head>
 <body>
   <header class="bar">
@@ -87,9 +87,9 @@
         <label class="sr" for="period">Periodo evaluado</label>
         <select id="period">
           <option value="0">Todo el historial</option>
-          <option value="365">Últimos 12 meses</option>
-          <option value="180">Últimos 6 meses</option>
-          <option value="90">Últimos 3 meses</option>
+          <option value="365">Últimos 365 días del CSV</option>
+          <option value="180">Últimos 180 días del CSV</option>
+          <option value="90">Últimos 90 días del CSV</option>
           <option value="custom">Entre dos fechas</option>
         </select>
       </div>
@@ -170,20 +170,27 @@
             <div class="row"><span id="dTier"></span><span class="next" id="dNext"></span></div>
             <div class="track"><i id="dBar"></i></div>
           </div>
+          <form id="simForm" class="mark-form" novalidate>
+            <p class="d-note" id="dNote"></p>
+            <div class="two">
+              <label class="inp"><span id="lblW">Carga levantada (kg)</span>
+                <input id="simW" type="text" inputmode="decimal" aria-describedby="simError"></label>
+              <label class="inp"><span>Repeticiones</span>
+                <input id="simR" type="number" inputmode="numeric" min="1" max="12" step="1" aria-describedby="simError"></label>
+            </div>
+            <div class="mark-actions">
+              <button type="submit" class="btn-primary">Simular marca</button>
+              <button type="button" class="btn-ghost" id="simReset" hidden>Volver a la original</button>
+            </div>
+            <p id="simError" class="error" role="status" hidden></p>
+            <p id="simFeedback" class="sr" role="status"></p>
+          </form>
           <div class="rank-factors">
             <h4>Ejercicios que cuentan</h4>
             <ol id="dRankExercises"></ol>
           </div>
-          <div class="two">
-            <label class="inp"><span id="lblW">Carga levantada (kg)</span>
-              <input id="simW" type="number" inputmode="decimal" min="0" step="0.5"></label>
-            <label class="inp"><span>Repeticiones limpias</span>
-              <input id="simR" type="number" inputmode="numeric" min="1" max="12" step="1" aria-describedby="simError"></label>
-          </div>
-          <p id="simError" class="error" role="status" hidden></p>
           <p class="machine-note" id="machineNote" hidden>Estimación orientativa.</p>
           <p class="guide-note" id="guideNote"></p>
-          <p class="d-note"><span id="dNote"></span> <button type="button" class="link" id="simReset" hidden>Restablecer</button></p>
         </div>
         <p id="dEmpty" class="d-empty" hidden></p>
         <p id="detailUpdate" class="sr" role="status"></p>
@@ -252,7 +259,7 @@
   </footer>
 
   <div class="dropveil" id="veil">Suelta tu CSV de Hevy</div>
-  <script src="ranks.js?v=hevy-es-3"></script>
-  <script src="app.js?v=figure-profile-1"></script>
+  <script src="ranks.js?v=mark-edit-1"></script>
+  <script src="app.js?v=mark-edit-1"></script>
 </body>
 </html>

@@ -1,10 +1,11 @@
 /* app.js — interfaz. Depende de ranks.js (window.Ranks). */
 (() => {
   'use strict';
-  const { TIERS, MUSCLES, LOWER, EX, MAX_REPS, lookup, exerciseProgress, loadHevy, analyse, summary, e1rm, periodBounds, simulateMuscle, tierIndex, formatDate, exportSummary } = Ranks;
+  const { TIERS, MUSCLES, LOWER, EX, MAX_REPS, lookup, exerciseProgress, loadHevy, analyse, summary, e1rm, periodBounds, simulateMuscle, scoreFromRatio, tierIndex, formatDate, exportSummary } = Ranks;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n1 = x => x.toFixed(1);
+  const points = x => n1(Math.floor(x * 10) / 10);
 
   const OVERRIDE_KEY = 'harmony-exercise-classification';
   const userOverrides = Object.create(null);
@@ -592,7 +593,7 @@
       const v = state.v[id], c = v ? TIERS[v.tier].color : '';
       return `<button type="button" class="mbtn ${id === state.selected ? 'sel' : ''}" data-m="${id}" style="--c:${c}">
         ${v ? gem(TIERS[v.tier].id, 26, `breakdown:${id}`) : '<svg class="gem" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#2c3342"/></svg>'}
-        <span><b>${MUSCLES[id]}</b><small>${v ? `${TIERS[v.tier].name} · ${n1(v.score)} pts` : 'Sin datos'}</small></span></button>`;
+        <span><b>${MUSCLES[id]}</b><small>${v ? `${TIERS[v.tier].name} · ${points(v.score)} pts` : 'Sin datos'}</small></span></button>`;
     }).join('');
   }
 
@@ -618,14 +619,13 @@
       'Estimación orientativa: las cargas no son equivalentes entre máquinas.';
     $('#guideNote').textContent = labels[ex.kind];
     $('#dRankExercises').innerHTML = v.m.topExercises.map(e =>
-      `<li><span>${esc(e.name)}</span><small>${e.sessions ? e.sessions + (e.sessions === 1 ? ' sesión' : ' sesiones') : 'Sin fecha'}</small><small>${n1(e.score)} pts</small></li>`).join('');
+      `<li><span>${esc(e.name)}</span><small>${e.sessions ? e.sessions + (e.sessions === 1 ? ' sesión' : ' sesiones') : 'Sin fecha'}</small><small>${v.simulated && e === ex ? points(scoreFromRatio(v.e1 / ex.scale)) + ' pts (sim.)' : points(e.score) + ' pts'}</small></li>`).join('');
     $('#dTier').textContent = tierLabel(v.tier).replace(/^(\S+)/, s => s[0] + s.slice(1).toLowerCase());
-    $('#dNext').textContent = v.next ? `Faltan +${n1(v.next.delta)} puntos para ${TIERS[v.next.tier].name}` : 'Rango máximo alcanzado';
+    const gap = v.next && (v.next.delta < .1 ? 'menos de 0,1' : n1(v.next.delta));
+    $('#dNext').textContent = v.next ? `Faltan ${gap} puntos para ${TIERS[v.next.tier].name}` : 'Rango máximo alcanzado';
     $('#dBar').style.width = `${Math.round(v.frac * 100)}%`;
     $('#lblW').textContent = v.ex.bw ? 'Lastre añadido (kg)' : 'Carga levantada (kg)';
-    $('#dNote').textContent = v.simulated
-      ? `Mejor marca registrada: ${n1(v.ex.best.w)} kg × ${v.ex.best.reps}. La simulación solo cambia el rango si la superas.`
-      : `Mejor marca del periodo${v.ex.bw ? ' (lastre sobre tu peso corporal)' : ''}. Puedes simular una marca nueva sin cambiar el historial.`;
+    $('#dNote').textContent = `Mejor marca del CSV en este periodo: ${n1(ex.best.w)} kg × ${ex.best.reps}. Simula otra sin modificar el historial.`;
     $('#simReset').hidden = !v.simulated;
 
     if (fillInputs) {
@@ -634,6 +634,7 @@
       sel.disabled = v.m.topExercises.length < 2;
       $('#simW').value = v.w; $('#simR').value = v.reps;
       setSimError('');
+      $('#simFeedback').textContent = '';
     }
   }
 
@@ -880,8 +881,10 @@
       rangeFeedback('Elige las dos fechas y pulsa Aplicar fechas.');
       return;
     }
-    rangeFeedback();
-    applyPeriod({ days: Number(e.target.value) });
+    const days = Number(e.target.value);
+    const { cutoff, last } = periodBounds(state.rows, { days });
+    rangeFeedback(days && Number.isFinite(cutoff) ? `Del ${formatDate(cutoff)} al ${formatDate(last)} (última fecha del CSV).` : '');
+    applyPeriod({ days });
   });
 
   $('#rangeFields').addEventListener('submit', event => {
@@ -979,24 +982,37 @@
     $('#simError').hidden = !msg;
     $('#simError').textContent = msg;
   }
-  function onSim() {
-    const w = $('#simW').valueAsNumber, reps = $('#simR').valueAsNumber;
+  $('#simForm').addEventListener('submit', event => {
+    event.preventDefault();
     const item = state.v[state.selected];
     if (!item) return;
+    const raw = $('#simW').value.trim().replace(',', '.');
+    const w = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) ? Number(raw) : NaN;
+    const reps = $('#simR').valueAsNumber;
     if (!Number.isInteger(reps) || reps < 1 || reps > MAX_REPS) {
       setSimError(`Solo se aceptan de 1 a ${MAX_REPS} repeticiones para este cálculo.`, '#simR');
+      $('#simR').focus();
       return;
     }
     const load = item.ex.bw ? bodyweight() + w : w;
     if (!(load > 0) || !Number.isFinite(e1rm(load, reps))) {
       setSimError('Introduce una carga válida.', '#simW');
+      $('#simW').focus();
       return;
     }
     setSimError('');
-    state.sim[state.selected] = { w, reps }; renderAll(false);
-  }
-  ['#simW', '#simR'].forEach(s => $(s).addEventListener('input', onSim));
-  $('#simReset').addEventListener('click', () => { delete state.sim[state.selected]; renderAll(true); });
+    state.sim[state.selected] = { w, reps };
+    renderAll(false);
+    const v = state.v[state.selected];
+    $('#simFeedback').textContent = `Marca simulada: ${n1(v.e1)} kg estimados. Rango ${TIERS[v.tier].name}, ${points(v.score)} puntos.`;
+  });
+  $('#simForm').addEventListener('input', () => { setSimError(''); $('#simFeedback').textContent = ''; });
+  $('#simReset').addEventListener('click', () => {
+    delete state.sim[state.selected];
+    renderAll(true);
+    $('#simW').focus();
+    $('#simFeedback').textContent = 'Marca original restaurada.';
+  });
 
   $('#classExercise').addEventListener('change', e => showMapping(e.target.value));
   $('#classMuscle').replaceChildren(new Option('Elige un grupo', ''), ...Object.entries(MUSCLES).map(([k, v]) => new Option(v, k)));
