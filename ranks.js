@@ -30,6 +30,10 @@ const Ranks = (() => {
   const LOWER = new Set(['cuadriceps', 'aductores', 'isquios', 'gluteos', 'gemelos']);
   // Multiplicador de los umbrales para mujeres (fuerza relativa media más baja)
   const FEMALE_FACTOR = { upper: 0.62, lower: 0.8 };
+  // Keep the existing calibration at 78 kg, but halve the sensitivity:
+  // a 10% change in body mass changes the rank reference by about 5%.
+  const SCORE_REFERENCE_KG = 78;
+  const rankWeight = kg => SCORE_REFERENCE_KG * Math.sqrt(kg / SCORE_REFERENCE_KG);
 
   /* ---------- Ejercicios: nombre → [músculo, k, usaPesoCorporal] ----------
      k = nivel de dificultad relativo al press banca con barra (k = 1).
@@ -502,16 +506,20 @@ const Ranks = (() => {
     }
 
     const exercises = [];
+    const effectiveWeight = rankWeight(bodyweight);
     for (const e of record.values()) {
       // Undated marks are a fallback for exercises with no dated work.
       const best = e.bestDated || e.best;
       const name = e.datedName || e.name;
       const { muscle, k, bw, kind, reference } = best.info;
       const f = sex === 'f' ? (LOWER.has(muscle) ? FEMALE_FACTOR.lower : FEMALE_FACTOR.upper) : 1;
-      const scale = k * f * bodyweight;
-      const score = scoreFromRatio(best.e1rm / scale);
-      exercises.push({ name, muscle, kind, reference, bw, scale, sets: e.sets, best,
-        sessions: e.sessions.size, score, tier: tierIndex(score) });
+      const exercise = { name, muscle, kind, reference, bw, scale: k * f * effectiveWeight,
+        // For pull-ups and similar, use the same moderated weight on both sides
+        // of the ratio. The actual displayed e1RM still uses true total load.
+        rankLoadAdjustment: bw ? effectiveWeight - bodyweight : 0,
+        sets: e.sets, best, sessions: e.sessions.size };
+      const score = scoreExercise(exercise, best.e1rm);
+      exercises.push({ ...exercise, score, tier: tierIndex(score) });
     }
     exercises.sort((a, c) => c.score - a.score);
 
@@ -535,11 +543,16 @@ const Ranks = (() => {
     };
   }
 
-  function simulateMuscle(muscle, exercise, newEstimate) {
+  function scoreExercise(exercise, estimate, reps = exercise.best.reps) {
+    const scoredEstimate = estimate + e1rm(exercise.rankLoadAdjustment, reps);
+    return scoreFromRatio(scoredEstimate / exercise.scale);
+  }
+
+  function simulateMuscle(muscle, exercise, newEstimate, reps = exercise.best.reps) {
     if (!Number.isFinite(newEstimate) || !muscle.topExercises.includes(exercise)) return muscle.score;
     if (newEstimate <= 0) return muscle.score;
     const total = muscle.topExercises.reduce((sum, item) =>
-      sum + (item === exercise ? scoreFromRatio(newEstimate / exercise.scale) : item.score), 0);
+      sum + (item === exercise ? scoreExercise(exercise, newEstimate, reps) : item.score), 0);
     return total / muscle.topExercises.length;
   }
 
@@ -557,6 +570,6 @@ const Ranks = (() => {
     return { date: Date.now(), bodyweight, global: Math.round(result.overall.score * 10) / 10, globalTier: TIERS[result.overall.tier].name, symmetry: result.symmetry, muscles: ms, sets: result.sets, exercises: result.exercises.length };
   }
 
-  return { TIERS, MUSCLES, LOWER, EX, ANCHORS, MAX_REPS, lookup, periodBounds, exerciseProgress, simulateMuscle, parseCSV, loadHevy, analyse, summary, e1rm, scoreFromRatio, ratioFromScore, tierIndex, formatDate, exportSummary };
+  return { TIERS, MUSCLES, LOWER, EX, ANCHORS, MAX_REPS, lookup, periodBounds, exerciseProgress, simulateMuscle, parseCSV, loadHevy, analyse, summary, e1rm, scoreExercise, scoreFromRatio, ratioFromScore, tierIndex, formatDate, exportSummary };
 })();
 if (typeof module !== 'undefined') module.exports = Ranks;
